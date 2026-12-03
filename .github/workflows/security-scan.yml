@@ -1,0 +1,103 @@
+name: Dependency security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: false
+
+      - name: Scan locked dependencies
+        shell: bash
+        run: |
+          mkdir -p security-report
+          trivy --version > security-report/tool-version.txt
+          trivy fs \
+            --scanners vuln \
+            --include-dev-deps \
+            --ignore-unfixed=false \
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL \
+            --exit-code 0 \
+            --timeout 10m \
+            --cache-dir "$RUNNER_TEMP/trivy-cache" \
+            --skip-dirs .git,.venv,frontend/node_modules,.logs,.secrets,data,security-report \
+            --format json \
+            --output security-report/trivy.json \
+            .
+
+      - name: Write vulnerability report
+        id: report
+        shell: bash
+        run: |
+          jq -e '.SchemaVersion and (.Results | type == "array") and any(.Results[]; .Target == "uv.lock") and any(.Results[]; .Target == "frontend/package-lock.json")' security-report/trivy.json > /dev/null
+          high_count=$(jq '[.Results[] | .Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")] | length' security-report/trivy.json)
+          echo "high_count=$high_count" >> "$GITHUB_OUTPUT"
+          {
+            echo '# Dependency vulnerability scan'
+            echo
+            echo "Commit: $GITHUB_SHA"
+            echo
+            echo "HIGH/CRITICAL findings: $high_count (including vulnerabilities without a fix)."
+            echo 'Scope: uv.lock and frontend/package-lock.json, including development dependencies.'
+            echo 'The filesystem scan does not cover the built container image or its OS packages.'
+            echo
+            echo '| Target | Package | Installed | Severity | Advisory | Fixed version |'
+            echo '| --- | --- | --- | --- | --- | --- |'
+            jq -r '
+              def cell: tostring | gsub("[\\r\\n]"; " ") | gsub("\\|"; "&#124;") | gsub("<"; "&lt;");
+              .Results[] | .Target as $target | .Vulnerabilities[]? |
+              [$target, .PkgName, .InstalledVersion, .Severity, .VulnerabilityID,
+               (if (.FixedVersion // "") == "" then "No fix available" else .FixedVersion end)] |
+              "| " + (map(cell) | join(" | ")) + " |"
+            ' security-report/trivy.json
+            echo
+            echo 'The JSON artifact contains advisory URLs and full details for every finding.'
+          } > security-report/summary.md
+          head -c 900000 security-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Explain incomplete scan
+        if: failure()
+        shell: bash
+        run: |
+          echo '## Scan incomplete' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The scanner or report failed. Inspect the failed step logs; this is not a clean result.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dependency-security-${{ github.run_id }}-${{ github.run_attempt }}
+          path: security-report/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail for HIGH or CRITICAL vulnerabilities
+        if: steps.report.outcome == 'success'
+        shell: bash
+        env:
+          HIGH_COUNT: ${{ steps.report.outputs.high_count }}
+        run: |
+          if [ "$HIGH_COUNT" -gt 0 ]; then
+            echo "::error::Found $HIGH_COUNT HIGH/CRITICAL vulnerabilities. See the job summary and report artifact."
+            exit 1
+          fi

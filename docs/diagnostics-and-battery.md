@@ -1,91 +1,100 @@
-# Diagnostika a baterie, 23. 10. 2026
+# Diagnostics and battery — October 23, 2026
 
-## Nasazení
+## Deployment
 
-Kód se mění pouze ve Windows repozitáři. Commit/push, pull a nasazení provádí
-uživatel. Tato změna nebyla vzdáleně nasazena.
+At the time of this change, code was modified only in a local Windows checkout.
+The user was responsible for commit, push, pull, and deployment. This change
+was not deployed remotely during that work.
 
-Na Debianu po pullu:
+On Debian after pulling:
 
-```sh
+\`\`\`sh
 docker compose -f compose.yaml -f compose.ble.yaml up -d --build --no-deps app
 sudo sh diagnostics/host-logs/install.sh
-```
+\`\`\`
 
-Druhý krok je jednorázová instalace čtecího hostitelského helperu. Při změně jeho
-kódu jej zopakovat. Timer ani instalátor nic nerestartují. Docker automaticky
-vytvoří adresář pro hostitelský snapshot, je-li dosud prázdný; chybějící helper
-tedy neblokuje start aplikace. Kontejner dostává pouze read-only mount
-`/var/lib/sensogrid-diagnostics` → `/app/host-diagnostics`, nikoli Docker socket
-nebo oprávnění k systémovým službám.
+The second step installs the read-only host helper once; repeat it after changing
+the helper code. Neither the timer nor installer restarts anything. Docker creates
+the directory for the host snapshot automatically if it is empty, so a missing
+helper does not block app startup. The container receives only a read-only mount
+of \`/var/lib/sensogrid-diagnostics\` at \`/app/host-diagnostics\`, not the Docker
+socket or permission to manage system services.
 
-## Stáhnout diagnostiku
+## Downloading diagnostics
 
-V Nastavení je tlačítko **Stáhnout diagnostiku**. Přihlášený správce stáhne ZIP
-z `GET /api/diagnostics`. Odpověď není cachovaná; povoleny jsou tři exporty za
-minutu. Stahování neprovádí scan, nové BLE spojení ani restart.
+Settings has a **Download diagnostics** button. An authenticated administrator
+downloads a ZIP from \`GET /api/diagnostics\`. The response is not cached; three
+exports per minute are allowed. A download does not scan, establish a new BLE
+connection, or restart anything.
 
-Archiv obsahuje:
+The archive contains:
 
-- `snapshot.json`: verze Pythonu a knihoven, hash skutečného zdrojového kódu,
-  režim, protokol, počet spojení (0), statistiky scanneru, intervaly, stav sběru/úložiště, počet souborů
-  outboxu, senzory a jejich poslední hodnoty, baterii, čas a dostupnost.
-- `application/app.jsonl*`: rotované logy aplikace, chyby Bleak/D-Bus,
-  start/stop a chyby scanneru včetně úplných výjimek.
-  Uchovávají se přes restart v datovém volume; přibližně 4 × 512 KiB.
-- `host.json`, je-li helper nainstalován: poslední dvě hodiny logů Bluetooth a
-  vybraných kernelových zpráv, stav a počet restartů BlueZ, USB topologie,
-  řadič, aktivní spojení, verze balíků, stav záchranného restartu a informace
-  o posledním dostupném core dumpu. Počet řádků, velikost i doba jednotlivých
-  příkazů jsou omezené. Chybějící příkaz/timeout se uvede zvlášť.
-- `manifest.json`: dostupnost a stáří hostitelského snapshotu a oříznutí logů.
-  Snapshot starší než tři minuty je označen jako zastaralý. Dostupný soubor
-  neznamená, že na daném systému existují všechny příkazy nebo core dump.
+- \`snapshot.json\`: Python and library versions, hash of the actual source code,
+  mode, protocol, connection count (0), scanner statistics, intervals, collection
+  and storage status, outbox file count, sensors and their last values, battery,
+  timestamps, and availability.
+- \`application/app.jsonl*\`: rotated application logs, Bleak/D-Bus errors,
+  startup/shutdown and scanner errors with full exceptions. They persist across
+  restarts in the data volume; about 4 × 512 KiB.
+- \`host.json\`, if the helper is installed: the last two hours of Bluetooth logs
+  and selected kernel messages, BlueZ status and restart count, USB topology,
+  adapter, active connections, package versions, rescue restart status, and
+  information about the most recent available core dump. Line count, size, and
+  duration of individual commands are bounded. Missing commands and timeouts are
+  reported separately.
+- \`manifest.json\`: availability and age of the host snapshot and whether logs
+  were truncated. A snapshot older than three minutes is marked stale. An
+  available file does not imply that every command or a core dump exists on that
+  system.
 
-Nevkládá se SQLite databáze, účet, hash hesla, sessions, `.env`, soukromé VAPID
-klíče, push subscriptions, půdorys ani úplná historie. Známá tajemství,
-Authorization/Cookie a hodnoty password/token se odstraňují; z URL se odstraní
-přihlašovací údaje, query a fragment. Archiv přesto obsahuje názvy, MAC adresy
-a hodnoty senzorů; před veřejným sdílením jej zkontrolovat.
+The archive excludes the SQLite database, account, password hash, sessions,
+\`.env\`, private VAPID keys, push subscriptions, floor plan, and full history.
+Known secrets, Authorization/Cookie headers, and password/token values are
+removed; credentials, query strings, and fragments are stripped from URLs.
+The archive still includes sensor names, MAC addresses, and values. Review it
+before sharing it publicly.
 
-Logování začíná až po nasazení této verze. Starší nezaznamenané chyby nelze
-zpětně vytvořit. Export neobsahuje paměť core dumpu ani průběžný rádiový záznam
-`btmon`. Pro hlubší analýzu pádu může být nadále potřeba explicitně získat
-core/backtrace s odpovídajícími debug symboly.
+Logging starts only after this version is deployed; earlier unrecorded errors
+cannot be reconstructed. The export contains neither core-dump memory nor a
+continuous \`btmon\` radio trace. Deeper crash analysis may still require an
+explicit core/backtrace with matching debug symbols.
 
-Kontrola a vypnutí pouze čtecího helperu:
+To inspect or disable the read-only helper:
 
-```sh
+\`\`\`sh
 systemctl status sensogrid-diagnostics.timer
 sudo journalctl -u sensogrid-diagnostics.service
 sudo systemctl disable --now sensogrid-diagnostics.timer
-```
+\`\`\`
 
-## Baterie — BTHome od 6. 11. 2026
+## Battery — BTHome since November 6, 2026
 
-Xiaomi s ATC firmwarem posílá procento v BTHome objektu `0x01`, napětí v `0x0C`.
-Aplikace používá přímo procento (i 0 %), vlastní čas baterie a žádné GATT spojení.
-Pomocný paket pouze s napětím neobnovuje stáří teploty/vlhkosti.
-Procento je odhad firmwaru a nelze z něj samotného odvodit denní spotřebu.
+Xiaomi sensors with ATC firmware send percentage in BTHome object \`0x01\` and
+voltage in \`0x0C\`. The app uses the percentage directly (including 0%), a
+separate battery timestamp, and no GATT connection. An auxiliary voltage-only
+packet does not refresh the temperature/humidity age. The percentage is a
+firmware estimate and cannot, by itself, establish daily consumption.
 
-### Archiv: původní LT baterie
+### Archive: original LT battery handling
 
-Dřívější GATT výpis skutečného senzoru obsahuje službu `180F` a čitelnou
-charakteristiku `2A19` (diagnostics/ble/connection-attempt-2.jsonl, řádek 11).
-To je standardní Battery Level: jeden bajt 0–100 % podle
+An earlier GATT dump from a real sensor contains service \`180F\` and readable
+characteristic \`2A19\` (diagnostics/ble/connection-attempt-2.jsonl, line 11).
+This is the standard Battery Level: one byte from 0 to 100%, per the
 [Bluetooth SIG Battery Service](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/BAS_v1.1/out/en/index-en.html).
 
-Driver ji přečte ve stejném spojení jako teplotu/vlhkost, nejvýše jednou za
-hodinu. Po neúspěchu ji zkusí nejdříve za pět minut. Čtení má vlastní dvousekundový
-limit; chyba či neplatná hodnota baterie nezahodí platné klimatické měření.
-Celkový rozpočet spojení je rozšířen o tyto nejvýše dvě sekundy.
+The old driver reads it during the same connection as temperature/humidity, at
+most once per hour. On failure it retries no sooner than five minutes later.
+The read has a separate two-second timeout; a battery error or invalid value
+does not discard a valid climate measurement. The total connection budget
+increases by at most those two seconds.
 
-API předává `battery_percent` a `battery_timestamp`; poslední úspěšný údaj
-přežije restart prostřednictvím uložených posledních měření. Nastavení ukazuje
-procenta, v titulku čas jejich načtení. Pokud se standardní údaj dosud nenačetl,
-zobrazí se „—“. Jde o odhad senzoru, nikoli laboratorní měření kapacity.
+The API exposes \`battery_percent\` and \`battery_timestamp\`; the last successful
+reading survives a restart via stored last measurements. Settings shows the
+percentage and its receipt time in a tooltip. Until a standard reading is
+available it shows “—”. This is a sensor estimate, not a laboratory capacity
+measurement.
 
-`battery_raw` z proprietární A2 odpovědi není procento a nekonvertuje se na něj.
-Původní Android aplikace tento bajt mapuje pouze na High/Low
-(`SettingActivity.refreshTemperatureUnit`, `Resource.analyseHygrometer`).
-Nepřidávají se bateriové alerty ani push notifikace.
+\`battery_raw\` from the proprietary A2 response is not a percentage and is not
+converted into one. The original Android app maps this byte only to High/Low
+(\`SettingActivity.refreshTemperatureUnit\`, \`Resource.analyseHygrometer\`).
+Battery alerts and push notifications were not added.

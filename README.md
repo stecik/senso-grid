@@ -1,153 +1,153 @@
 # SensoGrid
 
-Stabilní verze **1.0.2**. Docker image: `ghcr.io/stecik/sensogrid:1.0.2` (Linux amd64). [Poznámky k vydání](docs/releases/1.0.2.md).
+Stable version **1.0.2**. Docker image: \`ghcr.io/stecik/sensogrid:1.0.2\` (Linux amd64). [Release notes](docs/releases/1.0.2.md).
 
-Lokální monitor teploty a vlhkosti. Vue 3 PWA + FastAPI, SQLite pro nastavení, InfluxDB 3 Core pro historii. Dva runtime kontejnery. Xiaomi LYWSD03MMC s pvvx ATC firmwarem (ověřeno v5.9): teplota, vlhkost a baterie z nešifrovaných BTHome v2 reklam, bez BLE spojení.
+Local temperature and humidity monitoring. Vue 3 PWA + FastAPI, SQLite for settings, and InfluxDB 3 Core for history. Two runtime containers. Xiaomi LYWSD03MMC sensors with pvvx ATC firmware (verified with v5.9): temperature, humidity, and battery from unencrypted BTHome v2 advertisements, without BLE connections.
 
-## Co aplikace obsahuje
+## Features
 
-- Český/anglický mobilní dashboard, světlý/tmavý/systémový vzhled.
-- SVG půdorys s plynulou teplotní/vlhkostní mapou a historickým časem. Barvy se interpolují mezi dvěma nastavitelnými hranicemi přes zelený střed komfortního pásma; za hranicemi zůstává krajní odstín. Teplotní hranice jsou v °C i při zobrazení °F. Starší trojice nastavení se načte se zachováním krajních hodnot.
-- Editor polygonů, vrcholů a umístění senzorů; grid, snap, zoom/pan, undo/redo.
-- Validovaný JSON import s náhledem a atomickým uložením; export s verzí schématu.
-- Historické ECharts grafy, srovnání místností, rozsahy a agregace.
-- Průběžný příjem BTHome reklam, hledání senzorů, náhled měření a diagnostika.
-- Pravidla teploty/vlhkosti/neaktivity s dobou trvání, hysterezí a historií.
-- Lokální přihlášení, nastavení napříč zařízeními, volitelný Web Push.
-- Explicitní demo režim. Simulace se nikdy nepoužije jako náhrada výpadku reálného úložiště.
+- Czech/English mobile dashboard with light, dark, and system appearance.
+- SVG floor plan with a smooth temperature/humidity map and historical time selection. Colors interpolate between two configurable bounds through the green center of the comfort range; values beyond the bounds retain the endpoint color. Temperature bounds remain in °C even when the display uses °F. Legacy three-value settings load while preserving their endpoint values.
+- Editor for room polygons, vertices, and sensor placement; grid, snap, zoom/pan, and undo/redo.
+- Validated JSON import with preview and atomic save; schema-versioned export.
+- Historical ECharts charts, room comparison, ranges, and aggregation.
+- Continuous reception of BTHome advertisements, sensor discovery, measurement preview, and diagnostics.
+- Temperature, humidity, and inactivity alert rules with duration, hysteresis, and history.
+- Local sign-in, settings shared across devices, and optional Web Push.
+- Explicit demo mode. Simulated data never replaces a failed live data store.
 
-## Rychlý start: lokální demo
+## Quick start: local demo
 
-Python 3.13, [uv](https://docs.astral.sh/uv/), Node.js 22+.
+Python 3.13, [uv](https://docs.astral.sh/uv/), and Node.js 22+.
 
-```sh
+\`\`\`sh
 uv sync --frozen --group dev
 uv run uvicorn sensogrid.main:app --host 127.0.0.1 --port 8000
-```
+\`\`\`
 
-Druhý terminál:
+In a second terminal:
 
-```sh
+\`\`\`sh
 cd frontend
 npm ci
 npm run dev
-```
+\`\`\`
 
-Otevři adresu Vite (standardně http://localhost:5173). Při prvním otevření vytvoř lokálního administrátora, heslo alespoň 8 znaků s velkým i malým písmenem a symbolem. Výchozí účet ani heslo neexistují. API při startu v režimu demo vytvoří vzorové místnosti a senzory.
+Open the Vite URL (usually http://localhost:5173). On first launch, create a local administrator with a password of at least eight characters containing uppercase and lowercase letters and a symbol. There is no default account or password. In demo mode, the API creates sample rooms and sensors at startup.
 
-Pro jednu adresu bez Vite:
+For a single address without Vite:
 
-```sh
+\`\`\`sh
 cd frontend
 npm ci
 npm run build
 cd ..
 uv run uvicorn sensogrid.main:app --host 127.0.0.1 --port 8000
-```
+\`\`\`
 
-Pak http://127.0.0.1:8000. Lokální data v ./data. Demo historie vzniká deterministicky na vyžádání; do databáze měření se nezapisuje. API samo soubor .env nenačítá; pro nativní běh nastav proměnné v prostředí nebo použij uvicorn --env-file .env.
+Then open http://127.0.0.1:8000. Local data lives in ./data. Demo history is generated deterministically on demand and is not written to the measurement database. The API does not load .env itself; for a native run, set environment variables or use uvicorn --env-file .env.
 
-## Docker Compose: dva kontejnery
+## Docker Compose: two containers
 
-```sh
+\`\`\`sh
 python scripts/bootstrap.py
 docker compose build
 docker compose up -d
-```
+\`\`\`
 
-Bootstrap vytvoří soukromou .env a offline admin token pro InfluxDB v .secrets/. Existující přihlašovací údaje nepřepisuje. Necommitovat tyto soubory. Tokeny při startu nevypisujeme.
+Bootstrap creates a private .env and an InfluxDB offline admin token under .secrets/. It does not overwrite existing credentials. Do not commit these files. Tokens are not printed at startup.
 
-- Aplikace: http://127.0.0.1:8097.
-- InfluxDB nemá publikovaný port; přístup má aplikace v Docker síti.
-- Režim se řídí SENSOGRID_MODE v .env: ble / demo / off.
-- Standardní Compose počítá s Linux BLE rozšířením pro reálné senzory. Pro demo nastav SENSOGRID_MODE=demo.
-- Výchozí bind je localhost. Nejdřív vytvoř účet; pro LAN pak nastav SENSOGRID_BIND nebo připoj existující HTTPS reverse proxy.
-- Health endpoint /health není autentizovaný. Data a konfigurace vyžadují session.
-- PWA/offline instalace a Web Push potřebují HTTPS nebo vývojovou výjimku localhost.
+- App: http://127.0.0.1:8097.
+- InfluxDB has no published port; the app accesses it on the Docker network.
+- SENSOGRID_MODE in .env selects ble, demo, or off.
+- The standard Compose setup includes Linux BLE support for real sensors. Set SENSOGRID_MODE=demo for a demo.
+- The default bind address is localhost. Create an account first; for LAN access, set SENSOGRID_BIND or connect an existing HTTPS reverse proxy.
+- The /health endpoint is unauthenticated. Data and configuration require a session.
+- PWA/offline installation and Web Push require HTTPS or the localhost development exception.
 
-### Debian 13 / N100: reálné BLE
+### Debian 13 / N100: live BLE
 
-Host musí mít funkční Bluetooth LE adaptér a běžící BlueZ:
+The host needs a working Bluetooth LE adapter and a running BlueZ service:
 
-```sh
+\`\`\`sh
 sudo apt-get install bluez
 sudo systemctl enable --now bluetooth
 bluetoothctl show
-# dbus-daemon odpojí UID, které hostitel nezná; kontejner běží jako 10001.
+# dbus-daemon disconnects a UID unknown to the host; the container runs as 10001.
 sudo groupadd --system --gid 10001 sensogrid
 sudo useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin sensogrid
 sudo usermod -aG bluetooth sensogrid
 sudo systemctl reload dbus
 docker compose -f compose.yaml -f compose.ble.yaml up -d --build
-```
+\`\`\`
 
-Rozšíření připojuje hostitelský systémový D-Bus socket; bez privileged a bez předávání celého /dev. Aplikace běží jako UID/GID 10001. Oprávnění k org.bluez musí dovolit hostitelská D-Bus policy pro tuto identitu. Nejprve ověř Bleak scan na hostu a logy app; neřeš problém globálním privileged. Některé distribuce budou vyžadovat cílenou D-Bus policy pro skupinu uživatele kontejneru. Mount /run/dbus zpřístupňuje systémový bus, proto používej důvěryhodný dedikovaný host.
+The BLE override mounts the host system D-Bus socket, without privileged mode or passing through all of /dev. The app runs as UID/GID 10001. The host D-Bus policy must allow this identity to access org.bluez. First verify a Bleak scan on the host and inspect app logs; do not address access problems by enabling global privileged mode. Some distributions require a targeted D-Bus policy for the container user's group. Mounting /run/dbus exposes the system bus, so use a trusted dedicated host.
 
-Windows Docker Desktop nenahrazuje hostitelský BlueZ. Windows nativní Bleak je podporovaný; linuxový kontejner na Windows nemá automaticky přístup k adaptéru PC.
+Windows Docker Desktop does not replace host BlueZ. Native Bleak on Windows is supported; a Linux container on Windows does not automatically access the PC's Bluetooth adapter.
 
-V Nastavení spusť hledání, přidej konkrétní ATC senzor a přiřaď místnost. Zařízení se identifikují podle MAC, ne názvu; cizí nalezené zařízení se samo nezaregistruje. Nový senzor dědí interval ukládání historie (výchozí 60 s); vlastní override lze zrušit null přes API. Podrobnosti: [Xiaomi / BTHome](docs/xiaomi-bthome.md).
+In Settings, start discovery, add a specific ATC sensor, and assign it to a room. Devices are identified by MAC address, not name; unrelated discovered devices are not registered automatically. New sensors inherit the history storage interval (default 60 seconds); a per-sensor override can be cleared with null via the API. Details: [Xiaomi / BTHome](docs/xiaomi-bthome.md).
 
-### Historické pády při GATT čtení LT senzorů
+### Historical crashes while reading LT sensors over GATT
 
-Původní rozbor a dočasný balík BlueZ jsou [archivované zde](docs/legacy-lt-bluetooth.md). Nový sběrač neprovádí GATT discovery ani připojování; archivované výsledky nedokládají stabilitu nového příjmu reklam.
+The original analysis and temporary BlueZ patch set are [archived here](docs/legacy-lt-bluetooth.md). The new collector performs neither GATT discovery nor connections; the archived results do not establish the stability of the new advertisement receiver.
 
 ### Portainer
 
-Sestav a označ image z repozitáře, případně ho nahraj do vlastní registry. Portainer obvykle nesestavuje Dockerfile při vložení samotného YAML; použij již sestavený image (SENSOGRID_IMAGE). Pro Git stack musí existovat .secrets/influxdb-admin.json na hostu přístupném správci stacku. Vlož proměnné z lokální .env do prostředí stacku. Pro BLE použij sloučenou konfiguraci compose.yaml + compose.ble.yaml a bind /run/dbus.
+Build and tag the image from the repository, or push it to your own registry. Portainer usually does not build a Dockerfile when given only YAML; use an existing image (SENSOGRID_IMAGE). A Git stack requires .secrets/influxdb-admin.json on the host accessible to the stack manager. Add variables from your local .env to the stack environment. For BLE, use a merged compose.yaml + compose.ble.yaml configuration and bind /run/dbus.
 
-```sh
+\`\`\`sh
 docker compose -f compose.yaml -f compose.ble.yaml config > /secure/path/sensogrid-stack.yaml
-```
+\`\`\`
 
-Výstup config obsahuje prostředí včetně tokenu. Ulož ho soukromě, nepřikládej do issue. Absolutní cestu secret souboru v něm přizpůsob hostu Portaineru. Dva runtime services: app a influxdb.
+The rendered configuration includes environment values, including the token. Store it privately and do not attach it to issues. Adjust the absolute secret path for the Portainer host. The two runtime services are app and influxdb.
 
 ### HTTPS reverse proxy
 
-Proxy zachová Host a nastaví X-Forwarded-Proto. SENSOGRID_PROXY_IPS nastav na skutečnou adresu/adresy důvěryhodné proxy; jinak Uvicorn správně ignoruje předané schéma a kontrola Origin odmítne zápis z HTTPS. Za HTTPS nastav SENSOGRID_SECURE_COOKIES=true. API nepovoluje wildcard CORS.
+The proxy must preserve Host and set X-Forwarded-Proto. Set SENSOGRID_PROXY_IPS to the actual addresses of trusted proxies; otherwise Uvicorn correctly ignores the forwarded scheme and the Origin check rejects writes from HTTPS. Behind HTTPS, set SENSOGRID_SECURE_COOKIES=true. The API does not allow wildcard CORS.
 
-## Nativní sběr na PC
+## Native collection on a PC
 
-Použij samostatný data_dir pro reálné nasazení; demo místnosti/senzory nepřenášej automaticky.
+Use a separate data_dir for a live deployment; do not automatically carry over demo rooms or sensors.
 
 PowerShell:
 
-```powershell
+\`\`\`powershell
 $env:SENSOGRID_MODE = "ble"
 $env:SENSOGRID_DATA_DIR = "./data-live"
 $env:SENSOGRID_INFLUX_URL = "http://localhost:8181"
-# Nastav SENSOGRID_INFLUX_TOKEN podle vlastního InfluxDB; nevkládej token do historie shellu.
+# Set SENSOGRID_INFLUX_TOKEN for your InfluxDB; do not put the token in shell history.
 uv run uvicorn sensogrid.main:app --host 127.0.0.1 --port 8000
-```
+\`\`\`
 
-Při diagnostice nastav SENSOGRID_DIAGNOSTICS=true: loguje dekódované BTHome objekty podporovaných reklam. Diagnostický ZIP obsahuje počty přijatých/neplatných/duplicitních paketů, stav scanneru a hash nového dekodéru. Ve výchozím režimu je podrobné logování vypnuté. Hesla, session ani push klíče se nelogují.
+For diagnostics, set SENSOGRID_DIAGNOSTICS=true to log decoded BTHome objects from supported advertisements. The diagnostic ZIP includes counts of received, invalid, and duplicate packets, scanner state, and a hash of the new decoder. Detailed logging is off by default. Passwords, sessions, and push keys are not logged.
 
-## Časová data a výpadky
+## Time-series data and outages
 
-SQLite obsahuje uživatele, sessions, nastavení, senzory, místnosti, půdorys, alerty a push subscriptions. Historická měření v ní nejsou. Migrace probíhají při startu; ID místností/senzorů jsou stabilní.
+SQLite contains users, sessions, settings, sensors, rooms, the floor plan, alerts, and push subscriptions. It does not contain historical measurements. Migrations run at startup; room and sensor IDs remain stable.
 
-Influx tabulka measurements ukládá UTC čas přijetí měření od senzoru, sensor_id, room_id v okamžiku měření, teplotu, RH, zdroj, volitelné RSSI a samostatný ingested_at. BTHome klimatický rámec nepřenáší čas; timestamp je UTC čas přijetí teploty a vlhkosti, nikoli hardwarový čas měření. Pomocné pakety s napětím ani opakovaný packet ID jej neposouvají. Přesun senzoru historii nepřepíše; staré live hodnoty se nepřesunou do nové místnosti.
+The Influx measurements table stores the UTC receipt time of a sensor measurement, sensor_id, room_id at measurement time, temperature, RH, source, optional RSSI, and a separate ingested_at. A BTHome climate frame carries no timestamp; the timestamp is when temperature and humidity were received in UTC, not the device's measurement time. Auxiliary voltage packets and repeated packet IDs do not advance it. Moving a sensor does not rewrite history or move old live values to the new room.
 
-Core má limit přibližně 72 h na dotaz. Aplikace používá nejvýše 48h SQL okna, serverovou agregaci a vážené sloučení přes hranice oken. Dny/týdny/měsíce jsou kalendářní UTC; UI zobrazuje místní čas. Raw rozsah je limitovaný počtem bodů; větší rozsah vyžaduje agregaci. Chybějící hodnoty se nedoplňují nulou.
+InfluxDB 3 Core limits query time ranges to roughly 72 hours. The app uses SQL windows of at most 48 hours, server-side aggregation, and weighted merging across window boundaries. Days, weeks, and months use UTC calendar boundaries; the UI displays local time. Raw ranges are limited by point count; wider ranges require aggregation. Missing values are not filled with zero.
 
-Při výpadku DB sběrač ukládá čekající zápisy do trvalého data_dir/outbox, opakuje je a UI hlásí problém. Fronta má limit 10 000 měření, po naplnění hlásí chybu. Zápis je opakovatelný podle sensor/room/source/time. Čekající soubory neztrácej při záloze. Není nastavena automatická retence; výkon dlouhých rozsahů Core se s množstvím dat může zhoršovat.
+If the database is unavailable, the collector stores pending writes in the persistent data_dir/outbox, retries them, and reports the problem in the UI. The queue holds up to 10,000 measurements and reports an error when full. Writes are idempotent by sensor/room/source/time. Include pending files in backups. No automatic retention is configured; long-range query performance in Core may degrade as data grows.
 
-## Volitelný Web Push
+## Optional Web Push
 
-Monitoring žádný cloud nepotřebuje. Doručení Web Push však používá push server prohlížeče (např. Mozilla/Google/Apple); tuto síťovou závislost uživatel výslovně zvolil jako volitelnou.
+Monitoring requires no cloud service. Web Push delivery does use the browser vendor's push server (for example Mozilla, Google, or Apple); this is an explicitly optional network dependency.
 
-```sh
+\`\`\`sh
 uv run scripts/vapid_keys.py
-```
+\`\`\`
 
-Příkaz vytvoří identitu do .secrets/ a doplní klíče do .env. Nastav platný SENSOGRID_VAPID_SUBJECT (mailto kontakt nebo HTTPS URL) a restartuj app. Klíče zachovej při upgradech, jinak stávající subscriptions přestanou fungovat. V Nastavení pro každý prohlížeč samostatně povol oznámení a odešli test. Backend doručuje i při zavřené PWA; neplatné subscriptions odstraňuje. Bez klíčů je Push nedostupný, lokální alerty fungují dál.
+This command creates an identity under .secrets/ and adds keys to .env. Set a valid SENSOGRID_VAPID_SUBJECT (a mailto contact or HTTPS URL) and restart the app. Preserve keys across upgrades or existing subscriptions will stop working. In Settings, enable notifications and send a test separately in each browser. The backend delivers even while the PWA is closed and removes invalid subscriptions. Without keys, Push is unavailable while local alerts continue to work.
 
-## Záloha a upgrade
+## Backup and upgrade
 
-Zachovej volumes app_data (SQLite + outbox) a influx_data (WAL/Parquet/catalog), .env a .secrets. Pro konzistentní souborovou zálohu zastav aplikaci a InfluxDB, zazálohuj oba volumes, potom je spusť. Samotná kopie otevřeného SQLite souboru nemusí být konzistentní. Před upgradem InfluxDB zazálohuj katalog a ověř dokumentaci verze; rollback může vyžadovat obnovu. Docker image InfluxDB je připnutý na 3.12.0-core.
+Preserve the app_data (SQLite and outbox) and influx_data (WAL/Parquet/catalog) volumes, .env, and .secrets. For a consistent file backup, stop both the app and InfluxDB, back up both volumes, then start them again. Copying an open SQLite file alone may produce an inconsistent backup. Before upgrading InfluxDB, back up the catalog and check the version's documentation; rollback may require restoration. The InfluxDB Docker image is pinned to 3.12.0-core.
 
-## Ověření vývoje
+## Development checks
 
-```sh
+\`\`\`sh
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
@@ -156,46 +156,46 @@ cd frontend
 npm run lint
 npm run test -- --run
 npm run build
-```
+\`\`\`
 
-Ruff kontroluje chybějící anotace parametrů i návratových hodnot v celém Python kódu včetně testů a diagnostických skriptů (`ANN`). Pravidlo `ANN401` není zapnuté: explicitní `Any` je povolené na dynamických JSON a externích rozhraních. Statický checker [ty](https://docs.astral.sh/ty/) kontroluje kompatibilitu typů v backendu, testech i skriptech; CI selže i při jeho varování. Verze nástrojů jsou uzamčené v `uv.lock`. TypeScript ve frontendu kontroluje stávající `vue-tsc` při sestavení.
+Ruff checks missing parameter and return annotations throughout the Python code, including tests and diagnostic scripts (\`ANN\`). \`ANN401\` is disabled: explicit \`Any\` is allowed at dynamic JSON and external interfaces. The static [ty](https://docs.astral.sh/ty/) checker checks type compatibility in the backend, tests, and scripts; CI also fails on warnings. Tool versions are locked in \`uv.lock\`. The frontend runs its existing \`vue-tsc\` check during build.
 
-Testy mají explicitně dostupný kořen repozitáře i `backend`, takže `uv run pytest` i přímé spuštění `pytest` načítá pomocné moduly `scripts` stejně.
+Tests explicitly include both the repository root and \`backend\`, so \`uv run pytest\` and direct \`pytest\` invocation load helper modules under \`scripts\` in the same way.
 
-Opt-in test skutečného InfluxDB: nastav SENSOGRID_TEST_INFLUX_URL a SENSOGRID_TEST_INFLUX_TOKEN; pytest vytvoří oddělenou databázi sensogrid_integration. Standardní unit testy síť ani skutečné senzory nepotřebují.
+For the opt-in live InfluxDB test, set SENSOGRID_TEST_INFLUX_URL and SENSOGRID_TEST_INFLUX_TOKEN; pytest creates a separate sensogrid_integration database. Standard unit tests need neither network access nor real sensors.
 
-API schéma je po přihlášení na /api/openapi.json. Návrh a rozhraní: docs/contract.md; původní požadavky: docs/requirements.md; evidence BLE: docs/ble-protocol.cs.md a docs/ble-hardware-test.cs.md.
+The API schema is available after sign-in at /api/openapi.json. Design and interfaces: [contract](docs/contract.md); original requirements: [requirements](docs/requirements.md); BLE evidence: [protocol](docs/ble-protocol.cs.md) and [hardware test](docs/ble-hardware-test.cs.md).
 
-## Zdroje technických omezení
+## Technical references
 
 - [InfluxDB 3 Core SQL/time range](https://docs.influxdata.com/influxdb3/core/get-started/query/)
-- [Offline admin token a konfigurace](https://docs.influxdata.com/influxdb3/core/reference/config-options/)
+- [Offline admin token and configuration](https://docs.influxdata.com/influxdb3/core/reference/config-options/)
 - [Bleak Windows backend](https://bleak.readthedocs.io/en/latest/backends/windows.html)
 
-### Windows s fyzickými senzory
+### Windows with physical sensors
 
-Bluetooth sběr běží nativně ve Windows, InfluxDB v Dockeru. Po instalaci závislostí, buildu frontendu a bootstrapu spusť v PowerShellu:
+Bluetooth collection runs natively on Windows, with InfluxDB in Docker. After installing dependencies, building the frontend, and running bootstrap, start in PowerShell:
 
 ~~~powershell
 ./scripts/start-local.ps1
 ~~~
 
-Aplikace běží na http://127.0.0.1:8000 v režimu BLE. V Nastavení vyhledej ATC/BTHome senzory, přidej vybrané zařízení a přiřaď místnost v Půdorysu. Scanner běží stále, sdílí se mezi discovery, náhledem a sběrem. „Počkat na nové vysílání“ čeká na další klimatický paket; neposílá teploměru žádný příkaz.
+The app runs in BLE mode at http://127.0.0.1:8000. In Settings, discover ATC/BTHome sensors, add a selected device, and assign a room on the floor plan. One scanner runs continuously and is shared by discovery, preview, and collection. “Wait for a new advertisement” waits for the next climate packet; it sends no command to the thermometer.
 
-Dashboard zobrazuje nové přijaté hodnoty průběžně. Interval v Nastavení řídí pouze ukládání historie (výchozí 60 s pro nové instalace); stávající intervaly se nepřepisují. Žádná BLE spojení, concurrency ani připojovací retry. Zastarání řídí stáří klimatických dat. Windows/BlueZ používají aktivní scan reklam; scan request není GATT spojení. Nastavení teploměru: **BTHome v2**, **Encrypted beacon = 0**, **AdFlags = 1**. Stock Xiaomi MiBeacon ani šifrovaný BTHome se v této verzi nepřijímají.
+The dashboard displays newly received values continuously. The interval in Settings controls only history storage (default 60 seconds for new installations); existing intervals are not overwritten. There are no BLE connections, connection concurrency, or connection retries. Staleness depends on the age of climate data. Windows and BlueZ use active advertisement scanning; a scan request is not a GATT connection. Thermometer settings: **BTHome v2**, **Encrypted beacon = 0**, **AdFlags = 1**. Stock Xiaomi MiBeacon and encrypted BTHome are not accepted in this version.
 
-## Záchranný restart Bluetooth — 23. 10. 2026
+## Bluetooth rescue restart — October 23, 2026
 
-BLE sběr používá jediný scanner bez spojení. Historie propojuje chybějící úseky čarou mezi skutečnými vzorky; žádné náhradní vzorky se neukládají a statistiky se nemění.
+The BLE collector uses a single scanner without connections. History draws lines across gaps between real samples; no replacement samples are saved and statistics remain unchanged.
 
-Volitelný [hostitelský systemd timer](diagnostics/ble-rescue/README.md) restartuje pouze bluetooth.service, pokud všechny zapnuté BTHome senzory přestanou dodávat data nejméně na 10 minut (nebo trojnásobek nejdelšího intervalu měření). Stejná ochranná lhůta platí po startu aplikace. Další pokus nejdříve za 30 minut; jednotlivý nedostupný senzor restart nevyvolá. Instalace vyžaduje sudo; aplikace zůstává bez root oprávnění. Restart krátce přeruší i ostatní Bluetooth spojení hostitele. Jde o volitelnou dočasnou záchranu hostitele. Po aktualizaci skriptu zopakuj jeho instalátor; stará nainstalovaná kopie ještě započítává i LT senzory. Webová aplikace restart Bluetooth neprovádí.
+An optional [host-side systemd timer](diagnostics/ble-rescue/README.md) restarts only bluetooth.service if all enabled BTHome sensors stop providing data for at least 10 minutes (or three times the longest measurement interval). The same grace period applies after app startup. Another attempt is delayed by at least 30 minutes; one unavailable sensor does not trigger a restart. Installation requires sudo; the app remains unprivileged. The restart briefly interrupts other Bluetooth connections on the host. This is an optional temporary host recovery measure. After updating the script, rerun its installer; an older installed copy still counts LT sensors. The web app does not restart Bluetooth.
 
-Nastavení ukazuje poslední skutečné hodnoty a jejich čas i u nedostupných senzorů. API je při výpadku nevynuluje, takže je nenahradí starší náhled z prohlížeče. Dostupnost řídí příznak available; aktuální průměry a místnosti nadále používají pouze dostupné senzory.
+Settings shows the last real values and their timestamps even for unavailable sensors. The API does not clear them during an outage, so they cannot be replaced by an older browser preview. Availability is controlled by the available flag; current averages and rooms still use only available sensors.
 
-## Diagnostika a baterie
+## Diagnostics and battery
 
-V Nastavení lze stáhnout ZIP s posledními aplikačními logy a stavem senzorů. Pro systémové logy BlueZ je připraven volitelný čtecí helper; aplikace zůstává bez root oprávnění. [Nasazení a obsah diagnostiky](docs/diagnostics-and-battery.md).
+In Settings, users can download a ZIP containing recent application logs and sensor state. An optional read-only helper provides BlueZ system logs; the app remains unprivileged. See [diagnostic deployment and contents](docs/diagnostics-and-battery.md).
 
-Baterie se přijímá přímo jako procento z BTHome objektu `0x01`, včetně platných 0 %. Má vlastní čas přijetí; nepočítá se z napětí ani RSSI. Jde o odhad firmwaru, nikoli měření odebrané kapacity. Upozornění na baterii zatím nejsou přidána.
+Battery percentage comes directly from BTHome object \`0x01\`, including a valid 0%. It has its own receipt timestamp and is not calculated from voltage or RSSI. It is a firmware estimate, not a measured remaining capacity. Battery alerts have not been added yet.
 
-Další šetření pádů, chybějících core dumpů a výběru adaptéru: [stav a ověřovací postup](docs/ble-stability-investigation-2026-10-23.md).
+For further investigation of crashes, missing core dumps, and adapter selection, see the [status and verification procedure](docs/ble-stability-investigation-2026-10-23.md).

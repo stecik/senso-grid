@@ -1,109 +1,109 @@
-# Firmware a inicializace spojení LT/CX0726B — 23. 10. 2026
+# LT/CX0726B firmware and connection initialization — October 23, 2026
 
-## Ověřené verze zařízení
+## Verified device versions
 
-Jednorázové čtení z Windows přes Bleak, 20:19–20:21 CEST. Debian aplikace nebyla zastavena, změněna ani restartována. Dva scany (12 a 35 sekund); po nalezení jednotlivá krátká spojení. Nebyl odeslán reset, přepnutí jednotek, nastavení času, přepnutí do bootloaderu ani firmware.
+One-time reads from Windows with Bleak, 20:19–20:21 CEST. The Debian app was not stopped, changed, or restarted. Two scans (12 and 35 seconds) were followed by short individual connections. No reset, unit change, time setting, bootloader command, or firmware was sent.
 
-| Místnost | BLE název | Verze LT (A4) | HW (2A27) | Software (2A28) |
+| Room | BLE name | LT version (A4) | HW (2A27) | Software (2A28) |
 | --- | --- | --- | --- | --- |
-| Spíž | LT_4AF3 | V2.3 | 1.0.0.0 | 2.0.0.9 |
-| Obývák | LT_831C | V2.3 | 1.0.0.0 | 2.0.0.9 |
-| Kuchyně | LT_7506 | V2.3 | 1.0.0.0 | 2.0.0.9 |
-| Ložnice | LT_5A0B | V2.3 | 1.0.0.0 | 2.0.0.9 |
-| Koupelna | LT_530B | V2.3 | 1.0.0.0 | 2.0.0.9 |
+| Pantry | LT_4AF3 | V2.3 | 1.0.0.0 | 2.0.0.9 |
+| Living Room | LT_831C | V2.3 | 1.0.0.0 | 2.0.0.9 |
+| Kitchen | LT_7506 | V2.3 | 1.0.0.0 | 2.0.0.9 |
+| Bedroom | LT_5A0B | V2.3 | 1.0.0.0 | 2.0.0.9 |
+| Bathroom | LT_530B | V2.3 | 1.0.0.0 | 2.0.0.9 |
 
-Výrobce (2A29): `Beijing OnMicro Electronics Co., Ltd.`.
-Standardní charakteristika Firmware Revision (2A26) nebyla vystavena. Proto odlišujeme **LT verzi V2.3**, kterou používá i původní aplikace, od standardního řetězce Software Revision **2.0.0.9**. Vztah těchto dvou verzí ani stáří sestavení neznáme.
+Manufacturer (2A29): \`Beijing OnMicro Electronics Co., Ltd.\`.
+The standard Firmware Revision characteristic (2A26) was not exposed. We therefore distinguish the **LT version V2.3**, also used by the original app, from the standard Software Revision string **2.0.0.9**. The relationship between these versions and their build dates is unknown.
 
-PnP ID má na všech kusech hodnotu `01020304050607`; nevypadá jako spolehlivý identifikátor konkrétní desky. Výrobní čip nebyl fyzicky zkontrolován.
+PnP ID is \`01020304050607\` on all devices and does not look like a reliable identifier of a specific board. The chip had not yet been checked physically.
 
-Evidence: [firmware-metadata-20261023.json](../diagnostics/ble/firmware-metadata-20261023.json). Původní scany, průběh a jednorázové skripty jsou lokálně v ignorovaném `.logs/firmware-20261023/`.
+Evidence: [firmware-metadata-20261023.json](../diagnostics/ble/firmware-metadata-20261023.json). Original scans, run details, and one-off scripts are locally in the ignored \`.logs/firmware-20261023/\`.
 
-Dotaz na verzi je převzatý z původní aplikace: `ProtocolManager.getVersionInfo()` vrací `encapsulateData(164, new byte[2])`. Odeslaný rámec do FFE9:
+The version query comes from the original app: \`ProtocolManager.getVersionInfo()\` returns \`encapsulateData(164, new byte[2])\`. Frame sent to FFE9:
 
-```text
+\`\`\`text
 AA AA A4 00 02 00 00 FA 55
-```
+\`\`\`
 
-Odpověď A4 přes FFE8 obsahuje text `V2.3` (hex `56322e33`). Jde o dotaz na metadata, nikoliv o aktualizaci. Nenalezení čtyř zařízení v prvním krátkém scanu není důkaz jejich výpadku; druhý scan a následná čtení všechna čtyři ověřily.
+The A4 response via FFE8 contains \`V2.3\` (hex \`56322e33\`). It is a metadata query, not an update. Four devices missing from the first short scan were not necessarily offline; the second scan and subsequent reads verified all four.
 
-## Dostupnost aktualizace
+## Update availability
 
-- [CX0726B na pvvx](https://pvvx.github.io/CX0726B/) je rozbor zařízení s čipem **OM6621DB**, nikoliv stránka s aktualizací.
-- [Adresář CX0726B v repozitáři](https://github.com/pvvx/pvvx.github.io/tree/master/CX0726B) obsahoval při kontrole pouze `index.html` a `img/`.
-- [ATC_MiThermometer](https://github.com/pvvx/ATC_MiThermometer) podporuje uvedené čipy **Telink**. CX0726B není uveden mezi podporovanými modely. Z existence CX0726B na témže webu nelze vyvozovat kompatibilitu s TelinkMiFlasher.
-- [Stránka výrobce aplikace](https://d.ihunuo.com/app/dqwu) odkazuje na mobilní aplikace; veřejný katalog firmware nebo changelog jsem na ní nenašel.
-- V dostupném dekompilovaném **qaqa 1.2.3, versionCode 6** jsem v aplikačním balíku a zdrojích aplikace nenašel cestu pro OTA aktualizaci. To není audit případné jiné/novější verze.
+- [CX0726B on pvvx](https://pvvx.github.io/CX0726B/) analyzes the device with an **OM6621DB** chip; it is not an update page.
+- At the time of inspection, the [CX0726B repository directory](https://github.com/pvvx/pvvx.github.io/tree/master/CX0726B) contained only \`index.html\` and \`img/\`.
+- [ATC_MiThermometer](https://github.com/pvvx/ATC_MiThermometer) lists supported **Telink** chips. CX0726B is not listed as a supported model. Its presence on the same website does not imply compatibility with TelinkMiFlasher.
+- The [app vendor's page](https://d.ihunuo.com/app/dqwu) links to mobile apps; no public firmware catalog or changelog was found there.
+- No OTA update path was found in the app package or resources of the available decompiled **qaqa 1.2.3, versionCode 6**. This does not audit another or later version.
 
-Všech pět zařízení vystavuje službu FE59 s charakteristikami 8EC90001/8EC90002, odpovídajícími názvům Nordic Secure DFU. [Databáze UUID Nordic](https://github.com/nordicsemi/bluetooth-numbers-database/blob/master/v1/service_uuids.json) přiřazuje FE59 právě této službě. Samotné UUID neprokazuje konkrétní čip, funkčnost OTA, přijímaný formát souboru ani kompatibilitu s libovolným firmwarem.
+All five devices expose FE59 with 8EC90001/8EC90002 characteristics, whose names correspond to Nordic Secure DFU. The [Nordic UUID database](https://github.com/nordicsemi/bluetooth-numbers-database/blob/master/v1/service_uuids.json) assigns FE59 to this service. The UUID alone proves neither the chip, a working OTA path, accepted file format, nor compatibility with arbitrary firmware.
 
-**Výsledek:** nenašel jsem ověřený kompatibilní novější firmware. Nelze potvrdit, že V2.3 je nejnovější, ani provést bezpečně zvolený update bez dalšího podkladu od výrobce nebo projektu výslovně podporujícího tuto desku. Žádný firmware nebyl stažen ani instalován.
+**Result:** no verified compatible newer firmware was found. We could not confirm V2.3 was latest or safely select an update without more evidence from the manufacturer or a project explicitly supporting this board. No firmware was downloaded or installed.
 
-## Rozdíly inicializace původní aplikace a SensoGridu
+## Initialization differences: original app versus SensoGrid
 
-Zdroje původní aplikace: `diagnostics/apk/decompiled/sources/com/ihunuo/lt/thermometer/`, především `manager/MyBleManager.java`, `utils/ProtocolManager.java` a `activity/SettingActivity.java`.
+Original app sources: \`diagnostics/apk/decompiled/sources/com/ihunuo/lt/thermometer/\`, especially \`manager/MyBleManager.java\`, \`utils/ProtocolManager.java\`, and \`activity/SettingActivity.java\`.
 
-| Krok | Původní aplikace qaqa 1.2.3 | SensoGrid |
+| Step | Original qaqa 1.2.3 app | SensoGrid |
 | --- | --- | --- |
-| Navázání | BLE GATT spojení | BLE GATT spojení |
-| MTU | Asi po 100 ms žádá MTU 500, používá vyjednanou hodnotu | Nevyžaduje vlastní pevné MTU |
-| Notifikace | Po úspěšném MTU a další prodlevě zapne FFE8 | Zapne FFE8 |
-| Inicializace | Po další prodlevě A1 nastavení času, po 100 ms A2 dotaz, po 200 ms A3 historie | A2 dotaz na aktuální měření |
-| Baterie | Původní jednoduchý indikátor v odpovědi A2 | Standardní 2A19 přibližně jednou za hodinu |
-| Verze | A4 při otevření nastavení | Jednorázově A4 při této diagnostice |
-| Životnost | Z analyzované cesty neplyne automatické odpojení po jednom měření; aplikace spojení drží | Po vzorku vypne notifikace a ukončuje spojení |
+| Connect | BLE GATT connection | BLE GATT connection |
+| MTU | Requests MTU 500 about 100 ms later and uses the negotiated value | Does not request a fixed MTU |
+| Notifications | Enables FFE8 after successful MTU negotiation and another delay | Enables FFE8 |
+| Initialization | After another delay sends A1 to set time, A2 query 100 ms later, A3 history 200 ms later | Sends A2 for current measurement |
+| Battery | Simple original indicator in A2 response | Standard 2A19 about once per hour |
+| Version | A4 when settings open | One-off A4 in this diagnostic |
+| Connection lifetime | The analyzed path does not imply automatic disconnection after one reading; the app holds the connection | Disables notifications and closes the connection after a sample |
 
-A1/A3 ani MTU požadavek nejsou důkazem autentizačního handshake. V uvedené cestě jsem nenašel zvláštní příkaz „potvrdit aplikaci“ nebo „rozsvítit Bluetooth ikonu“. To nevylučuje vedlejší účinek některého příkazu ve firmwaru.
+Neither A1/A3 nor the MTU request proves an authentication handshake. No separate “confirm app” or “light Bluetooth icon” command was found in this path. That does not exclude side effects of a firmware command.
 
-Platné odpovědi A2 v aplikaci a A4 při této diagnostice potvrzují fungující BLE a aplikační výměnu, nikoliv kompletní shodu inicializace s výrobcem ani dlouhodobou stabilitu.
+Valid A2 responses in the app and A4 during this diagnostic confirm working BLE and app-layer exchange, not full parity with the vendor's initialization or long-term stability.
 
-## Ikona na LCD a další srovnání
+## LCD icon and further comparison
 
-Význam kolečka a jeho vztah k Bluetooth symbolu není potvrzený manuálem ani firmwarem. Možné příčiny: krátké versus trvalé spojení, jiné LCD/hardware revize nebo odlišná inicializační sekvence. Nejsou to prokázané příčiny.
+Neither the manual nor firmware confirmed the meaning of the circle icon or its relation to the Bluetooth symbol. Possible explanations include a short versus persistent connection, a different LCD/hardware revision, or a different initialization sequence. These are hypotheses, not established causes.
 
-Smysluplné srovnání na jednom senzoru:
-1. Poznamenat stav LCD před připojením originální aplikace.
-2. Připojit originální aplikaci, zaznamenat symbol ihned a po 30 sekundách.
-3. Zaznamenat symbol po explicitním odpojení.
-4. Pokud se chování liší, porovnat krátké/trvalé spojení samostatně od A1, MTU a ostatních příkazů. Neměnit všechny proměnné současně.
+A useful comparison on one sensor:
+1. Note the LCD state before connecting the original app.
+2. Connect the original app and record the symbol immediately and after 30 seconds.
+3. Record the symbol after an explicit disconnect.
+4. If behavior differs, compare short/persistent connections separately from A1, MTU, and other commands. Do not change every variable at once.
 
-Telefon může během svého spojení konkurovat čtení SensoGridu. Po srovnání senzor odpojit, aby telefon nezkreslil další noční sledování. Android Bluetooth HCI snoop je pro případné srovnání BLE vhodnější než VPN/HTTP PCAP.
+The phone connection may compete with SensoGrid reads. Disconnect the sensor afterward so the phone does not affect overnight monitoring. Android Bluetooth HCI snoop is better suited to a BLE comparison than a VPN/HTTP PCAP.
 
-## Aplikace Google Play
+## Google Play app
 
-[Oficiální listing qaqa](https://play.google.com/store/apps/details?id=com.ihunuo.lt.thermometer) má stejný identifikátor balíku a výrobce jako analyzované APK. Listing při kontrole uváděl poslední aktualizaci 9. 10. 2026. Není ověřeno, zda dodávaný soubor odpovídá dříve analyzovanému APK 1.2.3.
+The [official qaqa listing](https://play.google.com/store/apps/details?id=com.ihunuo.lt.thermometer) had the same package ID and vendor as the analyzed APK. At the time of inspection, it listed October 9, 2026 as the last update. It was not verified whether the distributed file matched the previously analyzed APK 1.2.3.
 
-Předchozí statická kontrola konkrétního APK není záruka bezpečnosti aplikace ani případné novější verze.
+The earlier static check of that APK is not a safety guarantee for it or any later version.
 
-## Fyzická identifikace desky — doplnění z fotografie 20261023_211039.jpg
+## Physical board identification — update from photograph 20261023_211039.jpg
 
-Druhá strana uživatelovy desky má čitelné označení **0726B_V6**. Na U2 vedle antény je čitelné **OM6621DB**; tím je pro vyfotografovaný kus potvrzen dříve pouze předpokládaný Bluetooth SoC. Ostatní čtyři kusy nebyly fyzicky otevřeny.
+The back of the user's board is marked **0726B_V6**. U2 beside the antenna is marked **OM6621DB**, confirming the previously inferred Bluetooth SoC for the photographed device. The other four devices were not opened.
 
-Pod černou zalévací hmotou je další obvod; podle vedení k LCD a snímačům pravděpodobně zajišťuje měření a/nebo LCD. Jeho typ a propojení s OM6621DB zatím nejsou ověřené. Proto nelze předpokládat, že výměnou BLE firmwaru přímo ovládneme všechna čidla nebo odstraníme celý klidový odběr. Případné ponechání měřicí/LCD části a změna pouze BLE části závisí na zmapování jejich rozhraní.
+Another circuit is under black potting compound. Based on its traces to the LCD and sensors, it probably handles measurements and/or the LCD. Its type and interface with OM6621DB remain unverified. Replacing BLE firmware therefore cannot be assumed to directly control every sensor or eliminate all idle power draw. Keeping the measurement/LCD part while changing only the BLE part depends on mapping their interface.
 
-Na desce jsou popisy GND, VCC, RST, 40/41 a propojky J1–J5. Samotné popisy 40/41 **nejsou ověřený SWD pinout**; žádný programátor nebyl připojen ani doporučeno konkrétní zapojení.
+The PCB has GND, VCC, RST, 40/41, and J1–J5 jumper labels. Labels 40/41 **are not a verified SWD pinout**; no programmer was connected or wiring recommended.
 
-Výrobce pro OM6621D uvádí SWD a OTA: https://www.onmicro.com.cn/enBLE/85.html . Nalezen oficiální příspěvek k SDK User Guide pro správnou rodinu D: https://bbs.onmicro.com.cn/OM6621D/95.html a stručný datasheet: https://bbs.onmicro.com.cn/OM6621D/94.html . Odkazy na obě přílohy přesměrovaly na přihlášení; návody ani samotné použitelné SDK proto zatím nejsou získané.
+The vendor lists SWD and OTA for OM6621D: https://www.onmicro.com.cn/enBLE/85.html . An official SDK User Guide post for the correct D family was found at https://bbs.onmicro.com.cn/OM6621D/95.html and a brief datasheet at https://bbs.onmicro.com.cn/OM6621D/94.html . Both attachment links redirected to sign-in, so neither the guides nor a usable SDK were obtained.
 
-## Veřejné podklady mimo fórum — průzkum 23. 10. 2026
+## Public sources outside the forum — research on October 23, 2026
 
-Prohledány veřejné webové výsledky v angličtině a čínštině, GitHub repozitáře pro OM6621/HS6621 a nabídky distributorů. Nebyl nalezen a získán kompletní ověřený SDK pro OM6621D/OM6621DB. To není důkaz, že nikde veřejně neexistuje.
+Public English and Chinese web results, GitHub repositories for OM6621/HS6621, and distributor listings were searched. No complete verified SDK for OM6621D/OM6621DB was found and obtained. This does not prove that none exists publicly.
 
-### Získaný datasheet správné rodiny
+### Obtained datasheet for the correct family
 
-Veřejné zrcadlo výrobního dokumentu: [OM6621Dx datasheet V1.3](http://rafavi.com/images/chips/datasheet/OM6621Dx_datasheet_V1.3.pdf). Soubor byl skutečně stažen, otevřen PDF parserem a obálka vizuálně ověřena. Revize V1.3 je ze 4. 8. 2021. PDF má 182 fyzických stran: obálku a 181 číslovaných stran. Obsahuje OM6621DB/QFN20, registry periferií, paměťovou mapu a řízení napájení. Jde o starší dokument; jeho parametry se mohou lišit od novější produktové stránky výrobce.
+A public mirror of the vendor document: [OM6621Dx datasheet V1.3](http://rafavi.com/images/chips/datasheet/OM6621Dx_datasheet_V1.3.pdf). The file was downloaded, opened in a PDF parser, and its cover visually checked. Revision V1.3 is dated August 4, 2021. The PDF has 182 physical pages: a cover and 181 numbered pages. It covers OM6621DB/QFN20, peripheral registers, memory map, and power control. It is an older document; specifications may differ from the vendor's newer product page.
 
-Lokální pracovní kopie (ignorovaná Gitem): .logs/om6621-public-research/OM6621Dx-datasheet-V1.3.pdf, 8 781 283 B, SHA-256 8334e97c65c20ea594eb2800d90eaa66e526ce96c673e7a2dfa1446078270ae5. Původní zrcadlo fungovalo přes HTTP; nejde o kryptograficky ověřené vydání výrobce. Zrcadla yikouzu.com a bluetooth.com.cn se při pokusech nepodařilo stáhnout.
+A local working copy (ignored by Git): .logs/om6621-public-research/OM6621Dx-datasheet-V1.3.pdf, 8,781,283 bytes, SHA-256 8334e97c65c20ea594eb2800d90eaa66e526ce96c673e7a2dfa1446078270ae5. The original mirror worked over HTTP and was not a cryptographically authenticated vendor release. Attempts to download from yikouzu.com and bluetooth.com.cn mirrors failed.
 
-Datasheet neposkytuje hotový BLE stack/SDK ani ověřený OTA postup pro firmware konkrétního teploměru.
+The datasheet provides neither a ready BLE stack/SDK nor a verified OTA procedure for this thermometer's firmware.
 
-### SDK a příbuzné čipy
+### SDK and related chips
 
-- [Shhmotion — HS6621 vývojové podklady](https://www.shhmotion.com/supportDetail.html?docId=2111121068351352): zveřejňuje odkaz na balík s dokumentací a SDK. Přesný odkaz v HTML je https://pan.baidu.com/s/1PE9iqcj96-0sWVzciEF1Lg?pwd=shhm . Přímé načtení vrátilo HTML s titulkem „百度网盘-链接不存在“ (odkaz neexistuje). Obsah balíku ani podporované varianty proto nebyly ověřeny.
-- [OM6621E SDK User Guide V1.2, veřejná kopie výrobního manuálu](https://docs.gtai-tech.com/static-file/eb200d4b-e47d-45c1-b1a5-562700c54cd7/fbc01b51-c130-4eec-a6fe-b414f7c2110c.pdf): skutečně stažen a ověřen, 50 stran, 3 230 171 B. SHA-256 eff56bd8656a7b9f3009dbf23079f77adc6a64b527e0ed08abb3e204e374b901. Strana 50 uvádí rozdíly D/E v SRAM a umístění BLE stacku v ROM/flash. Manuál není SDK a neprokazuje použitelnost kódu nebo binárek pro řadu D.
-- [SoCXin/OM6621](https://github.com/SoCXin/OM6621) a fork apache21/OM6621 jsou malé přehledové repozitáře pro OM6621EM, nikoliv nalezený SDK pro D.
-- [kagaimiq/huntersun](https://github.com/kagaimiq/huntersun) obsahuje výzkum HS6620D a odkazy k dalším příbuzným čipům; není ověřeným SDK pro OM6621DB.
+- [Shhmotion — HS6621 development materials](https://www.shhmotion.com/supportDetail.html?docId=2111121068351352) published a link to a documentation and SDK package. The exact HTML link was https://pan.baidu.com/s/1PE9iqcj96-0sWVzciEF1Lg?pwd=shhm . Direct access returned an HTML page titled “百度网盘-链接不存在” (“link does not exist”). Neither package contents nor supported variants were verified.
+- [OM6621E SDK User Guide V1.2, a public copy of the vendor manual](https://docs.gtai-tech.com/static-file/eb200d4b-e47d-45c1-b1a5-562700c54cd7/fbc01b51-c130-4eec-a6fe-b414f7c2110c.pdf) was downloaded and verified: 50 pages, 3,230,171 bytes, SHA-256 eff56bd8656a7b9f3009dbf23079f77adc6a64b527e0ed08abb3e204e374b901. Page 50 describes D/E differences in SRAM and placement of the BLE stack in ROM/flash. The manual is not an SDK and does not establish that its code or binaries work on the D family.
+- [SoCXin/OM6621](https://github.com/SoCXin/OM6621) and the apache21/OM6621 fork are small overview repositories for OM6621EM, not an SDK found for the D family.
+- [kagaimiq/huntersun](https://github.com/kagaimiq/huntersun) researches HS6620D and links to other related chips; it is not a verified SDK for OM6621DB.
 
-### Dopad na OTA-only postup
+### Effect on an OTA-only approach
 
-Získali jsme podrobný hardware dokument pro správnou rodinu. Pořád chybí ověřený SDK/BLE stack pro D a popis bootloaderu konkrétního teploměru (formát obrazu, případný podpis, obnova po chybě). Nelze slíbit vytvoření a bezpečné bezdrátové nahrání vlastního firmwaru pouze na základě datasheetu a přítomnosti DFU služby. Žádný firmware ani DFU aktivační příkaz nebyl při tomto průzkumu odeslán; na Debianu nebylo nic změněno.
+A detailed hardware document for the correct family was obtained. A verified SDK/BLE stack for D and documentation of this thermometer's bootloader (image format, possible signature, recovery after failure) are still missing. Building and safely installing custom firmware over the air cannot be promised on the basis of the datasheet and the DFU service alone. No firmware or DFU activation command was sent in this investigation; nothing on Debian was changed.

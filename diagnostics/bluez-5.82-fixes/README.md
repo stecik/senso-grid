@@ -89,10 +89,10 @@ At **10:25:40 CEST** all five sensors had fresh BLE readings after app restart, 
 
 | Sensor | New reading (CEST) | Temperature | Humidity |
 | --- | --- | --- | --- |
-| Spíž | 10:24:12 | 19.9 °C | 46% |
-| Obývák | 10:24:40 | 22.9 °C | 41% |
-| Kuchyně | 10:24:10 | 22.4 °C | 44% |
-| Ložnice | 10:25:04 | 22.1 °C | 45% |
+| Pantry | 10:24:12 | 19.9 °C | 46% |
+| Living Room | 10:24:40 | 22.9 °C | 41% |
+| Kitchen | 10:24:10 | 22.4 °C | 44% |
+| Bedroom | 10:25:04 | 22.1 °C | 45% |
 | Koupelna | 10:24:10 | 22.7 °C | 44% |
 
 Useful checks on HomeServer:

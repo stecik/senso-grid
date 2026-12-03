@@ -4,15 +4,15 @@
 
 The cause of further BlueZ crashes was not established. An earlier kernel record
 confirms SIGSEGV even with BlueZ 5.82-1.1+sensogrid1; matching symbols map the
-fault to \`gatt_db_attribute_write\`. A different earlier record pointed to
-\`discovery_op_complete\`. The top stack frame alone does not locate where
+fault to `gatt_db_attribute_write`. A different earlier record pointed to
+`discovery_op_complete`. The top stack frame alone does not locate where
 memory corruption began. It establishes neither a faulty adapter nor a
 specific use-after-free fix.
 
 No code was transferred to Debian in this round; nothing was installed,
 stopped, or restarted. SSH commands only read state.
 
-At 19:39 CEST, bluetooth.service was active, \`NRestarts=10\`, last started
+At 19:39 CEST, bluetooth.service was active, `NRestarts=10`, last started
 at 19:31:41. Without the system journal, the reason for that last restart
 was unconfirmed. A restart count is not automatically a count of proven
 SIGSEGV events.
@@ -23,10 +23,10 @@ Live checks found:
 
 - Debian had BlueZ 5.82-1.1+sensogrid1, libbluetooth3 5.82-1.1, and
   firmware-realtek 20250410-2.
-- \`systemd-coredump\` was not installed; \`coredumpctl\` and \`gdb\` were unavailable.
-- \`/proc/sys/kernel/core_pattern\` contained only \`core\`.
-- bluetooth.service had \`LimitCORE=infinity\` but also \`ProtectSystem=strict\`
-  and no WorkingDirectory. No \`/core\` was found.
+- `systemd-coredump` was not installed; `coredumpctl` and `gdb` were unavailable.
+- `/proc/sys/kernel/core_pattern` contained only `core`.
+- bluetooth.service had `LimitCORE=infinity` but also `ProtectSystem=strict`
+  and no WorkingDirectory. No `/core` was found.
 - The SSH user could not read system logs; “No entries” did not mean the
   journal was empty.
 
@@ -40,30 +40,30 @@ See [Linux core(5)](https://man7.org/linux/man-pages/man5/core.5.html) and
 The next step must capture a real subsequent crash. A user can deliberately
 enable system dump collection and a debugger on Debian:
 
-\`\`\`sh
+```sh
 sudo apt install systemd-coredump gdb
 cat /proc/sys/kernel/core_pattern
-\`\`\`
+```
 
 After installation, check that core_pattern actually points to systemd-coredump
-and was not left as \`core\` by another sysctl override. An exact symbol package
+and was not left as `core` by another sysctl override. An exact symbol package
 for the deployed custom version was already on the server; use it only while
 the BlueZ package remains at the same version:
 
-\`\`\`sh
+```sh
 sudo dpkg -i /home/marek/sensogrid-bluez-5.82-fix-20261023/artifacts/bluez-dbgsym_5.82-1.1+sensogrid1_amd64.deb
-\`\`\`
+```
 
 After the next natural crash (do not deliberately crash production):
 
-\`\`\`sh
+```sh
 sudo coredumpctl --no-pager -1 info bluetoothd
 sudo coredumpctl debug bluetoothd --debugger-arguments="-batch -ex 'thread apply all bt full' -ex 'info registers'"
-\`\`\`
+```
 
 This syntax follows [coredumpctl](https://www.freedesktop.org/software/systemd/man/latest/coredumpctl.html).
 Raw dump memory remains on the server; the app's new export does not download
-it. The host helper can include available \`coredumpctl info\` and system logs
+it. The host helper can include available `coredumpctl info` and system logs
 in one ZIP. Without an installed core handler, no helper can reconstruct
 memory from an earlier crash.
 
@@ -77,7 +77,7 @@ after an object is freed. It was not included in the two backports.
 
 This is a candidate to investigate, not a diagnosed fix for this incident:
 sensors advertise UUID 1812 (HID), although the earlier full GATT dump did
-not contain a HID service, and an earlier log had \`input-hog ... accept failed\`.
+not contain a HID service, and an earlier log had `input-hog ... accept failed`.
 That alone does not establish an active faulty callback. Adding another patch
 without a stack trace would again leave the cause unverified. If a backtrace
 confirms the HoG path, compare the affected version and reproduce its
@@ -86,7 +86,7 @@ regression before another backport.
 Upstream [issue 2486](https://github.com/bluez/bluez/issues/2486) also shows
 that ordering or duplication of ATT/MTU responses can cause some discovery
 failures despite a strong signal. It concerns a different device and is not
-evidence of the same CX0726B problem. A specific \`btmon\` trace around an
+evidence of the same CX0726B problem. A specific `btmon` trace around an
 outage is needed to distinguish these cases; no continuous radio capture was
 enabled in this round.
 

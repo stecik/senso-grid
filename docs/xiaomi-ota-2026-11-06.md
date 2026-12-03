@@ -37,9 +37,9 @@ A standalone Windows Bleak scanner received advertisements only, without BleakCl
 
 Example received 0xFCD2 service payload:
 
-\`\`\`text
+```text
 40 00 21 01 5a 02 63 09 03 dd 10
-\`\`\`
+```
 
 - BTHome v2, unencrypted.
 - Packet ID 33.

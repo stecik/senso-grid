@@ -12,25 +12,25 @@ One-time reads from Windows with Bleak, 20:19–20:21 CEST. The Debian app was n
 | Bedroom | LT_5A0B | V2.3 | 1.0.0.0 | 2.0.0.9 |
 | Bathroom | LT_530B | V2.3 | 1.0.0.0 | 2.0.0.9 |
 
-Manufacturer (2A29): \`Beijing OnMicro Electronics Co., Ltd.\`.
+Manufacturer (2A29): `Beijing OnMicro Electronics Co., Ltd.`.
 The standard Firmware Revision characteristic (2A26) was not exposed. We therefore distinguish the **LT version V2.3**, also used by the original app, from the standard Software Revision string **2.0.0.9**. The relationship between these versions and their build dates is unknown.
 
-PnP ID is \`01020304050607\` on all devices and does not look like a reliable identifier of a specific board. The chip had not yet been checked physically.
+PnP ID is `01020304050607` on all devices and does not look like a reliable identifier of a specific board. The chip had not yet been checked physically.
 
-Evidence: [firmware-metadata-20261023.json](../diagnostics/ble/firmware-metadata-20261023.json). Original scans, run details, and one-off scripts are locally in the ignored \`.logs/firmware-20261023/\`.
+Evidence: [firmware-metadata-20261023.json](../diagnostics/ble/firmware-metadata-20261023.json). Original scans, run details, and one-off scripts are locally in the ignored `.logs/firmware-20261023/`.
 
-The version query comes from the original app: \`ProtocolManager.getVersionInfo()\` returns \`encapsulateData(164, new byte[2])\`. Frame sent to FFE9:
+The version query comes from the original app: `ProtocolManager.getVersionInfo()` returns `encapsulateData(164, new byte[2])`. Frame sent to FFE9:
 
-\`\`\`text
+```text
 AA AA A4 00 02 00 00 FA 55
-\`\`\`
+```
 
-The A4 response via FFE8 contains \`V2.3\` (hex \`56322e33\`). It is a metadata query, not an update. Four devices missing from the first short scan were not necessarily offline; the second scan and subsequent reads verified all four.
+The A4 response via FFE8 contains `V2.3` (hex `56322e33`). It is a metadata query, not an update. Four devices missing from the first short scan were not necessarily offline; the second scan and subsequent reads verified all four.
 
 ## Update availability
 
 - [CX0726B on pvvx](https://pvvx.github.io/CX0726B/) analyzes the device with an **OM6621DB** chip; it is not an update page.
-- At the time of inspection, the [CX0726B repository directory](https://github.com/pvvx/pvvx.github.io/tree/master/CX0726B) contained only \`index.html\` and \`img/\`.
+- At the time of inspection, the [CX0726B repository directory](https://github.com/pvvx/pvvx.github.io/tree/master/CX0726B) contained only `index.html` and `img/`.
 - [ATC_MiThermometer](https://github.com/pvvx/ATC_MiThermometer) lists supported **Telink** chips. CX0726B is not listed as a supported model. Its presence on the same website does not imply compatibility with TelinkMiFlasher.
 - The [app vendor's page](https://d.ihunuo.com/app/dqwu) links to mobile apps; no public firmware catalog or changelog was found there.
 - No OTA update path was found in the app package or resources of the available decompiled **qaqa 1.2.3, versionCode 6**. This does not audit another or later version.
@@ -41,7 +41,7 @@ All five devices expose FE59 with 8EC90001/8EC90002 characteristics, whose names
 
 ## Initialization differences: original app versus SensoGrid
 
-Original app sources: \`diagnostics/apk/decompiled/sources/com/ihunuo/lt/thermometer/\`, especially \`manager/MyBleManager.java\`, \`utils/ProtocolManager.java\`, and \`activity/SettingActivity.java\`.
+Original app sources: `diagnostics/apk/decompiled/sources/com/ihunuo/lt/thermometer/`, especially `manager/MyBleManager.java`, `utils/ProtocolManager.java`, and `activity/SettingActivity.java`.
 
 | Step | Original qaqa 1.2.3 app | SensoGrid |
 | --- | --- | --- |

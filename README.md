@@ -1,6 +1,6 @@
 # SensoGrid
 
-Stable version **1.0.2**. Docker image: \`ghcr.io/stecik/sensogrid:1.0.2\` (Linux amd64). [Release notes](docs/releases/1.0.2.md).
+Stable version **1.0.2**. Docker image: `ghcr.io/stecik/sensogrid:1.0.2` (Linux amd64). [Release notes](docs/releases/1.0.2.md).
 
 Local temperature and humidity monitoring. Vue 3 PWA + FastAPI, SQLite for settings, and InfluxDB 3 Core for history. Two runtime containers. Xiaomi LYWSD03MMC sensors with pvvx ATC firmware (verified with v5.9): temperature, humidity, and battery from unencrypted BTHome v2 advertisements, without BLE connections.
 
@@ -20,40 +20,40 @@ Local temperature and humidity monitoring. Vue 3 PWA + FastAPI, SQLite for setti
 
 Python 3.13, [uv](https://docs.astral.sh/uv/), and Node.js 22+.
 
-\`\`\`sh
+```sh
 uv sync --frozen --group dev
 uv run uvicorn sensogrid.main:app --host 127.0.0.1 --port 8000
-\`\`\`
+```
 
 In a second terminal:
 
-\`\`\`sh
+```sh
 cd frontend
 npm ci
 npm run dev
-\`\`\`
+```
 
 Open the Vite URL (usually http://localhost:5173). On first launch, create a local administrator with a password of at least eight characters containing uppercase and lowercase letters and a symbol. There is no default account or password. In demo mode, the API creates sample rooms and sensors at startup.
 
 For a single address without Vite:
 
-\`\`\`sh
+```sh
 cd frontend
 npm ci
 npm run build
 cd ..
 uv run uvicorn sensogrid.main:app --host 127.0.0.1 --port 8000
-\`\`\`
+```
 
 Then open http://127.0.0.1:8000. Local data lives in ./data. Demo history is generated deterministically on demand and is not written to the measurement database. The API does not load .env itself; for a native run, set environment variables or use uvicorn --env-file .env.
 
 ## Docker Compose: two containers
 
-\`\`\`sh
+```sh
 python scripts/bootstrap.py
 docker compose build
 docker compose up -d
-\`\`\`
+```
 
 Bootstrap creates a private .env and an InfluxDB offline admin token under .secrets/. It does not overwrite existing credentials. Do not commit these files. Tokens are not printed at startup.
 
@@ -69,7 +69,7 @@ Bootstrap creates a private .env and an InfluxDB offline admin token under .secr
 
 The host needs a working Bluetooth LE adapter and a running BlueZ service:
 
-\`\`\`sh
+```sh
 sudo apt-get install bluez
 sudo systemctl enable --now bluetooth
 bluetoothctl show
@@ -79,7 +79,7 @@ sudo useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin
 sudo usermod -aG bluetooth sensogrid
 sudo systemctl reload dbus
 docker compose -f compose.yaml -f compose.ble.yaml up -d --build
-\`\`\`
+```
 
 The BLE override mounts the host system D-Bus socket, without privileged mode or passing through all of /dev. The app runs as UID/GID 10001. The host D-Bus policy must allow this identity to access org.bluez. First verify a Bleak scan on the host and inspect app logs; do not address access problems by enabling global privileged mode. Some distributions require a targeted D-Bus policy for the container user's group. Mounting /run/dbus exposes the system bus, so use a trusted dedicated host.
 
@@ -95,9 +95,9 @@ The original analysis and temporary BlueZ patch set are [archived here](docs/leg
 
 Build and tag the image from the repository, or push it to your own registry. Portainer usually does not build a Dockerfile when given only YAML; use an existing image (SENSOGRID_IMAGE). A Git stack requires .secrets/influxdb-admin.json on the host accessible to the stack manager. Add variables from your local .env to the stack environment. For BLE, use a merged compose.yaml + compose.ble.yaml configuration and bind /run/dbus.
 
-\`\`\`sh
+```sh
 docker compose -f compose.yaml -f compose.ble.yaml config > /secure/path/sensogrid-stack.yaml
-\`\`\`
+```
 
 The rendered configuration includes environment values, including the token. Store it privately and do not attach it to issues. Adjust the absolute secret path for the Portainer host. The two runtime services are app and influxdb.
 
@@ -111,13 +111,13 @@ Use a separate data_dir for a live deployment; do not automatically carry over d
 
 PowerShell:
 
-\`\`\`powershell
+```powershell
 $env:SENSOGRID_MODE = "ble"
 $env:SENSOGRID_DATA_DIR = "./data-live"
 $env:SENSOGRID_INFLUX_URL = "http://localhost:8181"
 # Set SENSOGRID_INFLUX_TOKEN for your InfluxDB; do not put the token in shell history.
 uv run uvicorn sensogrid.main:app --host 127.0.0.1 --port 8000
-\`\`\`
+```
 
 For diagnostics, set SENSOGRID_DIAGNOSTICS=true to log decoded BTHome objects from supported advertisements. The diagnostic ZIP includes counts of received, invalid, and duplicate packets, scanner state, and a hash of the new decoder. Detailed logging is off by default. Passwords, sessions, and push keys are not logged.
 
@@ -135,9 +135,9 @@ If the database is unavailable, the collector stores pending writes in the persi
 
 Monitoring requires no cloud service. Web Push delivery does use the browser vendor's push server (for example Mozilla, Google, or Apple); this is an explicitly optional network dependency.
 
-\`\`\`sh
+```sh
 uv run scripts/vapid_keys.py
-\`\`\`
+```
 
 This command creates an identity under .secrets/ and adds keys to .env. Set a valid SENSOGRID_VAPID_SUBJECT (a mailto contact or HTTPS URL) and restart the app. Preserve keys across upgrades or existing subscriptions will stop working. In Settings, enable notifications and send a test separately in each browser. The backend delivers even while the PWA is closed and removes invalid subscriptions. Without keys, Push is unavailable while local alerts continue to work.
 
@@ -147,7 +147,7 @@ Preserve the app_data (SQLite and outbox) and influx_data (WAL/Parquet/catalog) 
 
 ## Development checks
 
-\`\`\`sh
+```sh
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
@@ -156,11 +156,11 @@ cd frontend
 npm run lint
 npm run test -- --run
 npm run build
-\`\`\`
+```
 
-Ruff checks missing parameter and return annotations throughout the Python code, including tests and diagnostic scripts (\`ANN\`). \`ANN401\` is disabled: explicit \`Any\` is allowed at dynamic JSON and external interfaces. The static [ty](https://docs.astral.sh/ty/) checker checks type compatibility in the backend, tests, and scripts; CI also fails on warnings. Tool versions are locked in \`uv.lock\`. The frontend runs its existing \`vue-tsc\` check during build.
+Ruff checks missing parameter and return annotations throughout the Python code, including tests and diagnostic scripts (`ANN`). `ANN401` is disabled: explicit `Any` is allowed at dynamic JSON and external interfaces. The static [ty](https://docs.astral.sh/ty/) checker checks type compatibility in the backend, tests, and scripts; CI also fails on warnings. Tool versions are locked in `uv.lock`. The frontend runs its existing `vue-tsc` check during build.
 
-Tests explicitly include both the repository root and \`backend\`, so \`uv run pytest\` and direct \`pytest\` invocation load helper modules under \`scripts\` in the same way.
+Tests explicitly include both the repository root and `backend`, so `uv run pytest` and direct `pytest` invocation load helper modules under `scripts` in the same way.
 
 For the opt-in live InfluxDB test, set SENSOGRID_TEST_INFLUX_URL and SENSOGRID_TEST_INFLUX_TOKEN; pytest creates a separate sensogrid_integration database. Standard unit tests need neither network access nor real sensors.
 
@@ -196,6 +196,6 @@ Settings shows the last real values and their timestamps even for unavailable se
 
 In Settings, users can download a ZIP containing recent application logs and sensor state. An optional read-only helper provides BlueZ system logs; the app remains unprivileged. See [diagnostic deployment and contents](docs/diagnostics-and-battery.md).
 
-Battery percentage comes directly from BTHome object \`0x01\`, including a valid 0%. It has its own receipt timestamp and is not calculated from voltage or RSSI. It is a firmware estimate, not a measured remaining capacity. Battery alerts have not been added yet.
+Battery percentage comes directly from BTHome object `0x01`, including a valid 0%. It has its own receipt timestamp and is not calculated from voltage or RSSI. It is a firmware estimate, not a measured remaining capacity. Battery alerts have not been added yet.
 
 For further investigation of crashes, missing core dumps, and adapter selection, see the [status and verification procedure](docs/ble-stability-investigation-2026-10-23.md).

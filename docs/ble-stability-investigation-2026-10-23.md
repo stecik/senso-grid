@@ -1,140 +1,149 @@
-# BlueZ, senzory a USB adaptér — šetření 23. 10. 2026
+# BlueZ, sensors, and USB adapter — investigation on October 23, 2026
 
-## Výsledek a hranice závěru
+## Findings and limits
 
-Příčina dalších pádů BlueZ zatím není prokázaná. Dřívější kernelový záznam
-potvrzuje SIGSEGV i s BlueZ 5.82-1.1+sensogrid1; odpovídající symboly mapují
-fault na `gatt_db_attribute_write`. Dřívější jiný záznam ukazoval na
-`discovery_op_complete`. Samotná funkce na vrcholu zásobníku neurčuje místo,
-kde vzniklo poškození paměti. Nelze z toho vyvodit vadný adaptér ani konkrétní
-opravu use-after-free.
+The cause of further BlueZ crashes was not established. An earlier kernel record
+confirms SIGSEGV even with BlueZ 5.82-1.1+sensogrid1; matching symbols map the
+fault to \`gatt_db_attribute_write\`. A different earlier record pointed to
+\`discovery_op_complete\`. The top stack frame alone does not locate where
+memory corruption began. It establishes neither a faulty adapter nor a
+specific use-after-free fix.
 
-V tomto kole nebyl na Debian přenesen žádný kód, nic nebylo instalováno,
-zastavováno ani restartováno. SSH příkazy pouze četly stav.
+No code was transferred to Debian in this round; nothing was installed,
+stopped, or restarted. SSH commands only read state.
 
-V 19:39 CEST: bluetooth.service aktivní, `NRestarts=10`, poslední start
-19:31:41. Důvod tohoto posledního restartu není bez systémového journalu
-potvrzený. Počet restartů není automaticky počet prokázaných SIGSEGV.
+At 19:39 CEST, bluetooth.service was active, \`NRestarts=10\`, last started
+at 19:31:41. Without the system journal, the reason for that last restart
+was unconfirmed. A restart count is not automatically a count of proven
+SIGSEGV events.
 
-## Proč zatím nemáme použitelný crash dump
+## Why no usable crash dump was available
 
-Živě ověřeno:
+Live checks found:
 
-- Debian má BlueZ 5.82-1.1+sensogrid1, libbluetooth3 5.82-1.1 a
+- Debian had BlueZ 5.82-1.1+sensogrid1, libbluetooth3 5.82-1.1, and
   firmware-realtek 20250410-2.
-- `systemd-coredump` není nainstalován, `coredumpctl` ani `gdb` nejsou dostupné.
-- `/proc/sys/kernel/core_pattern` obsahuje pouze `core`.
-- bluetooth.service má `LimitCORE=infinity`, ale také `ProtectSystem=strict`
-  a nemá nastavený WorkingDirectory. `/core` nenalezen.
-- SSH uživatel nevidí systémové logy; „No entries“ zde neznamená prázdný journal.
+- \`systemd-coredump\` was not installed; \`coredumpctl\` and \`gdb\` were unavailable.
+- \`/proc/sys/kernel/core_pattern\` contained only \`core\`.
+- bluetooth.service had \`LimitCORE=infinity\` but also \`ProtectSystem=strict\`
+  and no WorkingDirectory. No \`/core\` was found.
+- The SSH user could not read system logs; “No entries” did not mean the
+  journal was empty.
 
-Relativní jméno core se zapisuje do pracovního adresáře procesu. Kombinace
-s read-only prostředím služby je pravděpodobný důvod, proč nic použitelného
-nezůstalo. Aktuální pracovní adresář procesu nebyl privilegovaně ověřen;
-nejde o dodatečně prokázanou příčinu každého chybějícího dumpu.
-Viz [Linux core(5)](https://man7.org/linux/man-pages/man5/core.5.html) a
+A relative core filename is written to the process working directory. In
+combination with the service's read-only environment, this probably explains
+why no usable file remained. The process working directory was not checked
+with privileges, so this is not a proven cause for every missing dump.
+See [Linux core(5)](https://man7.org/linux/man-pages/man5/core.5.html) and
 [systemd-coredump](https://www.freedesktop.org/software/systemd/man/latest/systemd-coredump.html).
 
-Další krok musí zachytit skutečný následující pád. Uživatel může na Debianu
-vědomě zapnout systémový sběr dumpů a debugger:
+The next step must capture a real subsequent crash. A user can deliberately
+enable system dump collection and a debugger on Debian:
 
-```sh
+\`\`\`sh
 sudo apt install systemd-coredump gdb
 cat /proc/sys/kernel/core_pattern
-```
+\`\`\`
 
-Po instalaci ověřit, že core_pattern skutečně ukazuje na systemd-coredump,
-nikoli zůstal `core` kvůli jinému sysctl override. Pro právě nasazenou vlastní
-verzi už na serveru existuje přesný balík symbolů; použít jej pouze dokud
-balík BlueZ zůstává na stejné verzi:
+After installation, check that core_pattern actually points to systemd-coredump
+and was not left as \`core\` by another sysctl override. An exact symbol package
+for the deployed custom version was already on the server; use it only while
+the BlueZ package remains at the same version:
 
-```sh
+\`\`\`sh
 sudo dpkg -i /home/marek/sensogrid-bluez-5.82-fix-20261023/artifacts/bluez-dbgsym_5.82-1.1+sensogrid1_amd64.deb
-```
+\`\`\`
 
-Po přirozeném dalším pádu (nevyvolávat umělý pád produkce):
+After the next natural crash (do not deliberately crash production):
 
-```sh
+\`\`\`sh
 sudo coredumpctl --no-pager -1 info bluetoothd
 sudo coredumpctl debug bluetoothd --debugger-arguments="-batch -ex 'thread apply all bt full' -ex 'info registers'"
-```
+\`\`\`
 
-Syntaxe odpovídá [coredumpctl](https://www.freedesktop.org/software/systemd/man/latest/coredumpctl.html).
-Surová paměť dumpu zůstává na serveru; nový export aplikace ji nestahuje.
-Hostitelský helper umí připojit dostupné `coredumpctl info` a systémové logy
-do jednoho ZIPu. Bez nainstalovaného core handleru žádný helper paměť pádu
-zpětně nevytvoří.
+This syntax follows [coredumpctl](https://www.freedesktop.org/software/systemd/man/latest/coredumpctl.html).
+Raw dump memory remains on the server; the app's new export does not download
+it. The host helper can include available \`coredumpctl info\` and system logs
+in one ZIP. Without an installed core handler, no helper can reconstruct
+memory from an earlier crash.
 
-## Upstream a další hypotéza
+## Upstream and another hypothesis
 
-Nasazené backporty 6cdb936ebb6a a a338533f913b řeší životnost GATT služeb,
-ale nepokryly všechny pozorované pády. Nově nalezen další relevantní upstream
-commit: [input/hog: Cancel pending report requests on detach](https://github.com/bluez/bluez/commit/ff4fae3f2d172de788b18fecba8cf75f8e3e9ce8)
-z 22. 9. 2026. Řeší callbacky HID reportů, které mohou doběhnout po uvolnění
-objektu. Není součástí našich dvou backportů.
+The deployed 6cdb936ebb6a and a338533f913b backports address GATT service
+lifetime but did not cover all observed crashes. Another potentially relevant
+upstream commit was found: [input/hog: Cancel pending report requests on detach](https://github.com/bluez/bluez/commit/ff4fae3f2d172de788b18fecba8cf75f8e3e9ce8),
+dated September 22, 2026. It addresses HID report callbacks that may run
+after an object is freed. It was not included in the two backports.
 
-Je to kandidát k ověření, nikoli diagnostikovaná oprava tohoto incidentu:
-senzory inzerují UUID 1812 (HID), zatímco původní úplný GATT výpis HID službu
-neobsahuje, a dřívější log měl `input-hog ... accept failed`. Z toho samotného
-nelze doložit aktivní vadný callback. Přidání dalšího patche bez zásobníku by
-opět neověřilo příčinu. Pokud backtrace potvrdí HoG cestu, porovnat příslušnou
-verzi a reprodukovat její regresi před dalším backportem.
+This is a candidate to investigate, not a diagnosed fix for this incident:
+sensors advertise UUID 1812 (HID), although the earlier full GATT dump did
+not contain a HID service, and an earlier log had \`input-hog ... accept failed\`.
+That alone does not establish an active faulty callback. Adding another patch
+without a stack trace would again leave the cause unverified. If a backtrace
+confirms the HoG path, compare the affected version and reproduce its
+regression before another backport.
 
-Upstream [issue 2486](https://github.com/bluez/bluez/issues/2486) také ukazuje,
-že některé chyby discovery vyvolává pořadí či duplicita ATT/MTU odpovědí i při
-dobrém signálu. Týká se jiného zařízení a není důkazem stejného problému
-CX0726B. K rozlišení je potřeba konkrétní `btmon` stopa kolem výpadku;
-dlouhodobý rádiový záznam nebyl v tomto kole zapnut.
+Upstream [issue 2486](https://github.com/bluez/bluez/issues/2486) also shows
+that ordering or duplication of ATT/MTU responses can cause some discovery
+failures despite a strong signal. It concerns a different device and is not
+evidence of the same CX0726B problem. A specific \`btmon\` trace around an
+outage is needed to distinguish these cases; no continuous radio capture was
+enabled in this round.
 
-## Zaseknutí teploměrů
+## Stuck thermometers
 
-Naše pozorování: některý senzor zmizel ze scanů obou adaptérů, displej dál
-měřil a vyjmutí baterie jej vrátilo. V okamžicích kontroly Debian nedržel
-aktivní spojení, Windows nehlásily známé LT zařízení připojené. To podporuje
-hypotézu stavu Bluetooth části senzoru, není to ale důkaz, že jej nezpůsobila
-předchozí nedokončená komunikace nebo že nejde o slabé napájení/RF podmínky.
+Observed: a sensor disappeared from scans by both adapters while its display
+continued measuring, and removing its battery brought it back. At the checks,
+Debian had no active connection and Windows reported no known LT device
+connected. This supports a hypothesis involving the sensor's Bluetooth state,
+but does not prove that earlier unfinished communication, weak power, or RF
+conditions played no role.
 
-Přesný význam trvale svítícího/blikajícího kolečka se nepodařilo ověřit
-v důvěryhodném návodu pro konkrétní variantu. Veřejný rozcestník výrobce
-[qaqa](https://d.ihunuo.com/app/dqwu) nabízí aplikaci, nikoli potřebný popis
-indikátoru. Význam symbolu proto není prezentován jako potvrzený fakt.
+The exact meaning of a steady versus blinking circle could not be verified
+in a trustworthy manual for this variant. The vendor's public [qaqa](https://d.ihunuo.com/app/dqwu)
+page offers the app, not an explanation of the indicator. Its meaning is not
+presented as a confirmed fact.
 
-Prvotní technický [rozbor CX0726B od pvvx](https://pvvx.github.io/CX0726B/)
-uvádí pro jím rozebraný kus SoC OM6621DB, přenos hodnot jen po spojení a odběr
-přibližně 80 µA při advertisingu / 0,8 mA při připojení k původní aplikaci.
-Jeho závěr o krátké výdrži se nesmí automaticky přenést na naše jednotlivé
-kusy: přesná hardwarová varianta a odběr zatím nebyly změřeny. Je to důvod
-ověřit napětí baterie při vysílání a chování rozpojení, nikoli důvod tvrdit,
-že reset vyřešil firmware nebo že je každá baterie vadná.
+An initial technical [CX0726B analysis by pvvx](https://pvvx.github.io/CX0726B/)
+reports an OM6621DB SoC, values transmitted only after connection, and about
+80 µA while advertising versus 0.8 mA while connected to the original app
+for the device examined there. Its short-battery-life conclusion cannot
+automatically be applied to these particular devices: their exact hardware
+variants and power draw were not measured at the time. This supports checking
+battery voltage during transmission and disconnection behavior, not claiming
+a reset fixed firmware or that every battery is defective.
 
-Doporučené další měření: při následujícím zaseknutí nejdřív uložit ZIP,
-zaznamenat čas a stav symbolu; bez resetu ověřit HCI spojení a advertising.
-Poté jediný senzor resetovat a porovnat návrat. Zdravé senzory ponechat
-beze změny. Nespouštět současně původní mobilní aplikaci a sběr na serveru.
+At the next stuck state, first save a ZIP and record the time and icon state;
+check HCI connections and advertising before resetting. Then reset one
+sensor and compare its return. Leave healthy sensors alone. Do not run the
+original mobile app concurrently with server collection.
 
-## Adaptér s anténou
+## Adapter with an antenna
 
-Lepší RF cesta dává smysl, ale pád procesu bluetoothd ani chybný firmware
-senzoru sama neopraví. Marketingových 30–100 m zpravidla znamená volný
-prostor; negarantuje průchod stěnami a zůstává omezený i vysílačem senzoru.
+A better RF path may help, but cannot by itself fix a bluetoothd process
+crash or bad sensor firmware. Advertised ranges of 30–100 m usually assume
+open space, do not guarantee penetration through walls, and remain limited
+by the sensor transmitter.
 
-Při koupi rozhoduje konkrétní čip, USB ID a revize, nikoli pouze Bluetooth
-5.x na obalu. [Home Assistant — zkušenosti se stejným Linux BLE stackem](https://www.home-assistant.io/integrations/bluetooth/)
-uvádí mezi použitelnými anténovými modely EDUP EP-B3536 a Feasycom FSC-BP119.
-Současně upozorňuje na problémy UB500 při aktivních spojeních, nekompatibilní
-ATS2851 modely a falešné CSR adaptéry. To není absolutní verdikt o každé
-revizi, ale je to důvod nekupovat generický dongle naslepo.
+Choose by actual chip, USB ID, and revision, not just “Bluetooth 5.x” on
+the packaging. [Home Assistant's experience with the same Linux BLE stack](https://www.home-assistant.io/integrations/bluetooth/)
+lists EDUP EP-B3536 and Feasycom FSC-BP119 among usable antenna models. It
+also notes UB500 issues with active connections, incompatible ATS2851 models,
+and counterfeit CSR adapters. This is not a verdict on every revision, but
+a reason not to buy an unverified generic dongle.
 
-| Kandidát | Hodnocení pro tento nákup |
+| Candidate | Assessment at the time |
 | --- | --- |
-| EDUP EP-B3536, skutečný RTL8761BU | Kandidát s externí anténou a popsanou Linux zkušeností. Spolehlivou aktuální českou nabídku do 250 Kč se nepodařilo ověřit. |
-| Feasycom FSC-BP119 | Výrobce deklaruje Linux a anténu; [datasheet](https://www.feasycom.com/datasheet/fsc-bp119.pdf) uvádí dosah až 100 m ve volném prostoru. Aktuální nabídka do rozpočtu nebyla ověřena. |
-| TP-Link UB500 Plus | Cenově blízko, [Heureka](https://prenasece-signalu.heureka.cz/tp-link-ub500-plus/) ukazovala od 271 Kč bez garantované dopravy. [Výrobce](https://www.tp-link.com/uk/home-networking/adapter/ub500-plus/) oficiálně uvádí Windows; bez ověření konkrétní revize bych jej pro Debian nesliboval. |
+| EDUP EP-B3536, genuine RTL8761BU | External antenna and documented Linux experience. A reliable Czech offer below CZK 250 could not be verified. |
+| Feasycom FSC-BP119 | Vendor states Linux support and an antenna; [datasheet](https://www.feasycom.com/datasheet/fsc-bp119.pdf) lists up to 100 m in open space. A current offer within budget was not verified. |
+| TP-Link UB500 Plus | Close to budget; [Heureka](https://prenasece-signalu.heureka.cz/tp-link-ub500-plus/) showed prices from CZK 271 without guaranteed shipping. The [vendor](https://www.tp-link.com/uk/home-networking/adapter/ub500-plus/) officially listed Windows; Debian suitability for a specific revision was not established. |
 
-Ceny a dostupnost kontrolovány 23. 10. 2026, mohou se změnit. V rozpočtu
-200–250 Kč není potvrzený nákup, který bych označil za jistotu pro Debian.
-Externí USB adaptér je vhodné umístit na krátké USB 2.0 prodlužce mimo kovovou
-skříň a blízkost USB 3 zařízení; [Intel popisuje rušení USB 3 v pásmu 2,4 GHz](https://www.intel.com/content/www/us/en/content-details/841692/usb-3-0-radio-frequency-interference-impact-on-2-4-ghz-wireless-devices-white-paper.html).
-Nový adaptér bych následně porovnal s nynějším při stejném umístění senzorů,
-stálém souběhu 2 a stejných retry. Výběr konkrétního hci adaptéru v aplikaci
-není součástí této změny; se dvěma řadiči jej před testem ověřit.
+Prices and availability were checked on October 23, 2026 and may change.
+No purchase in the CZK 200–250 range was confirmed as a sure choice for
+Debian. Place an external USB adapter on a short USB 2.0 extension away
+from metal housing and USB 3 devices; [Intel describes USB 3 interference
+in the 2.4 GHz band](https://www.intel.com/content/www/us/en/content-details/841692/usb-3-0-radio-frequency-interference-impact-on-2-4-ghz-wireless-devices-white-paper.html).
+Compare a new adapter with the current one at identical sensor positions,
+concurrency 2, and the same retries. Selecting a specific hci adapter in
+the app was outside this change; verify selection before testing with two
+controllers.

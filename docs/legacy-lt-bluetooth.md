@@ -1,23 +1,23 @@
-# Archiv: původní LT teploměry
+# Archive: original LT thermometers
 
-Původní senzory byly vráceny. Runtime od 6. 11. 2026 používá pouze BTHome v2.
-LT driver, framing a radio scheduler zůstávají v `backend/sensogrid/ble/` jen pro
-historické benchmarky a jejich testy. Aplikace je neimportuje.
+The original sensors were returned. Since November 6, 2026, the runtime has used only BTHome v2.
+The LT driver, framing, and radio scheduler remain in \`backend/sensogrid/ble/\` only for
+historical benchmarks and their tests. The app does not import them.
 
-### Dočasná oprava BlueZ na HomeServeru (23. 10. 2026)
+### Temporary BlueZ fix on HomeServer (October 23, 2026)
 
-**Pozdější nález při BLE benchmarku: 23. 10. v 11:25:26 CEST se BlueZ automaticky restartoval i s tímto balíkem, zatímco produkční aplikace byla zastavená. Backport proto nelze považovat za ověřené úplné řešení. Systémové logy potvrzují SIGSEGV; odpovídající debug symboly ukazují na gatt_db_attribute_write. Přesný mechanismus zatím určen není.**
+**Later BLE benchmark finding: at 11:25:26 CEST on October 23, BlueZ restarted automatically even with this package while the production app was stopped. The backport therefore cannot be considered a verified complete fix. System logs confirm SIGSEGV; matching debug symbols point to gatt_db_attribute_write. The exact mechanism remains unknown.**
 
-Při opakovaném čtení LT senzorů padá na HomeServeru `bluetoothd` během GATT discovery. Základ: Debian 13 amd64, kernel `6.12.96+deb13-amd64`, BlueZ `5.82-1.1`, adaptér Realtek `0bda:b85b`; aplikace používá Bleak `3.0.2` a dbus-fast `5.2.0`.
+On HomeServer, repeated LT sensor reads crash \`bluetoothd\` during GATT discovery. Baseline: Debian 13 amd64, kernel \`6.12.96+deb13-amd64\`, BlueZ \`5.82-1.1\`, Realtek adapter \`0bda:b85b\`; the app uses Bleak \`3.0.2\` and dbus-fast \`5.2.0\`.
 
-Dočasný lokální balík **`bluez 5.82-1.1+sensogrid1`** zachovává Debian build a přidává dvě upstream opravy z 19. 10. 2026:
+The temporary local package **\`bluez 5.82-1.1+sensogrid1\`** retains the Debian build and adds two upstream fixes from October 19, 2026:
 
-- [`6cdb936ebb6a3906062605883470d6b3a4e8c89e`](https://github.com/bluez/bluez/commit/6cdb936ebb6a3906062605883470d6b3a4e8c89e): oznámení odstranění i neaktivní GATT služby, aby v discovery nezůstal uvolněný ukazatel.
-- [`a338533f913bf42b267aeba30f1344d85459c13c`](https://github.com/bluez/bluez/commit/a338533f913bf42b267aeba30f1344d85459c13c): zabránění dvojímu zařazení služby do fronty discovery.
+- [\`6cdb936ebb6a3906062605883470d6b3a4e8c89e\`](https://github.com/bluez/bluez/commit/6cdb936ebb6a3906062605883470d6b3a4e8c89e): notify removal of inactive GATT services too, so discovery does not retain a freed pointer.
+- [\`a338533f913bf42b267aeba30f1344d85459c13c\`](https://github.com/bluez/bluez/commit/a338533f913bf42b267aeba30f1344d85459c13c): prevent adding a service to the discovery queue twice.
 
-**Nasazeno 23. 10. 2026 v 10:23:49 CEST.** Build, 201 upstream testů a regresní test prošly. V 10:25:40 CEST ověřeno všech 5 nových BLE měření po nasazení, žádný nedostupný senzor a NRestarts=0. Jde o krátkou kontrolu; noční stabilita zatím ověřena není. Postup, testy a evidence jsou v [diagnostics/bluez-5.82-fixes/README.md](../diagnostics/bluez-5.82-fixes/README.md), rozbor výpadku v [docs/incident-2026-10-23-bluez.md](incident-2026-10-23-bluez.md). Restart BlueZ obnovil měření jen dočasně; tato oprava cílí na chybu životnosti GATT služeb. Trvalou stabilitu je potřeba ověřit delším během všech pěti senzorů.
+**Deployed October 23, 2026 at 10:23:49 CEST.** Build, 201 upstream tests, and a regression test passed. At 10:25:40 CEST, all five fresh BLE measurements were verified after deployment, no sensor was unavailable, and NRestarts=0. This was only a short check; overnight stability had not been verified. Procedure, tests, and evidence are in [diagnostics/bluez-5.82-fixes/README.md](../diagnostics/bluez-5.82-fixes/README.md), with outage analysis in [docs/incident-2026-10-23-bluez.md](incident-2026-10-23-bluez.md). Restarting BlueZ restored measurements only temporarily; this fix targets GATT service lifetime. Sustained stability with all five sensors must be verified over a longer run.
 
-Balíky a návratová verze jsou na hostiteli v `/home/marek/sensogrid-bluez-5.82-fix-20261023/artifacts/`. Instalátor zálohuje konfiguraci a párovací stav Bluetooth do neveřejného adresáře `backup-<UTC čas>`. Krátce zastaví pouze SensoGrid a Bluetooth; InfluxDB a data aplikace zachová. Nezavádí automatické restartování BlueZ ani oprávnění webového kontejneru spravovat hostitele.
+Packages and a rollback version are on the host at \`/home/marek/sensogrid-bluez-5.82-fix-20261023/artifacts/\`. The installer backs up Bluetooth configuration and pairing state in a private \`backup-<UTC time>\` directory. It briefly stops only SensoGrid and Bluetooth, preserving InfluxDB and app data. It adds neither automatic BlueZ restarts nor host-management permissions to the web container.
 
-**Pozdější odstranění:** až distribuční BlueZ prokazatelně obsahuje obě opravy, přejdi zpět na konkrétní ověřenou distribuční verzi podle podrobného návodu. Samotné vyšší číslo verze není důkaz; vydání 5.87 těmto commitům předcházelo. Není nastaven `apt hold` ani pinning, ale přípona `+sensogrid1` může být řazena výše než další aktualizace stejného Debian základu, proto návrat zkontroluj ručně. Patche, pomocné skripty a tuto sekci odeber až po ověřeném návratu a stabilním provozu; do té doby ponech původní balík `5.82-1.1` pro rollback.
+**Later removal:** once the distribution's BlueZ demonstrably contains both fixes, return to a specific verified distribution version using the detailed instructions. A higher version number alone is not proof; release 5.87 preceded these commits. No \`apt hold\` or pin is set, but the \`+sensogrid1\` suffix may sort above later updates to the same Debian base, so check the return manually. Remove the patches, helper scripts, and this section only after a verified rollback and stable operation; until then keep the original \`5.82-1.1\` package for rollback.
 

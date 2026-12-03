@@ -1,63 +1,63 @@
-# První Xiaomi LYWSD03MMC: OTA a ověření BTHome
+# First Xiaomi LYWSD03MMC: OTA and BTHome verification
 
-Ověřeno 6. 11. 2026 na jednom uživatelově kusu. SensoGrid zatím nemá přidanou podporu tohoto protokolu; v této etapě nebyl měněn jeho produkční komunikátor ani nasazení na Debianu.
+Verified on November 6, 2026 with one of the user's devices. At this stage SensoGrid did not yet support this protocol; neither its production collector nor the Debian deployment was changed.
 
-## Identifikace
+## Identification
 
-- Obal: LYWSD03MMC, SKU NUN4106CN, výroba 2025.10.
-- Původní GATT metadata: HW B1.5, software 0159, firmware 2.1.1_0159.
-- Po instalaci ATC: HW B1.1, firmware 5.9, identifikace github.com/pvvx.
-- Aktuální BLE jméno: ATC_5E0001.
-- MAC před i po aktualizaci: 02:00:00:5E:00:01.
+- Packaging: LYWSD03MMC, SKU NUN4106CN, manufactured 2025.10.
+- Original GATT metadata: HW B1.5, software 0159, firmware 2.1.1_0159.
+- After installing ATC: HW B1.1, firmware 5.9, identification github.com/pvvx.
+- Current BLE name: ATC_5E0001.
+- MAC before and after the update: 02:00:00:5E:00:01.
 
-Označení HW se mezi původním a alternativním firmwarem liší. Ve flasheru autora odpovídá označení B1.1 indexu 14, komentovanému jako varianta B1.6 z roku 2025. Nejde o fyzickou změnu desky; skutečný potisk PCB nebyl ověřen. Uživatel potvrdil správné zobrazení teploty a vlhkosti na LCD po aktualizaci.
+The hardware designation differs between the original and alternative firmware. In the author's flasher, B1.1 corresponds to index 14, commented as a 2025 B1.6 variant. This is not a physical board change; the actual PCB marking was not verified. The user confirmed that temperature and humidity displayed correctly on the LCD after the update.
 
-## Provedený postup
+## Procedure performed
 
-1. Uživatel přidal jeden senzor do Xiaomi Home, region Česko/Evropa.
-2. Xiaomi Cloud Tokens Extractor v1.5.1 byl stažen z oficiálního release; SHA-256 souhlasil s metadaty GitHub assetu. Přihlášení proběhlo přes QR, následně byl zvolen server de. Extraktor byl po získání údajů ukončen.
-3. Device ID, dvanáctibajtový Mi Token a šestnáctibajtový BLE Bindkey byly přeneseny do TelinkMiFlasheru. Přihlášení skončilo hláškou Login successful. Dokument neobsahuje žádný z těchto údajů.
-4. První OTA: Original_OTA_Xiaomi_LYWSD03MMC_v2.1.1_0159c.bin, 105 760 bajtů, dokončeno za 104,544 s. Po restartu se zařízení znovu připojilo.
-5. Druhé přihlášení a OTA: bin/ATC_v59.bin, 86 308 bajtů před přidáním podpisového souboru, dokončeno za 88,22 s.
-6. Po restartu a dvou automatických opakováních připojení flasher přečetl firmware V5.9. Krátký test notifikací potvrdil živé měření, potom byly notifikace zastaveny a spojení ukončeno.
+1. The user added one sensor to Xiaomi Home, Czech Republic/Europe region.
+2. Xiaomi Cloud Tokens Extractor v1.5.1 was downloaded from its official release; SHA-256 matched the GitHub asset metadata. Sign-in used a QR code and then the de server was selected. The extractor was closed after obtaining the data.
+3. Device ID, the 12-byte Mi Token, and the 16-byte BLE Bindkey were entered in TelinkMiFlasher. Sign-in returned “Login successful.” This document contains none of those credentials.
+4. First OTA: Original_OTA_Xiaomi_LYWSD03MMC_v2.1.1_0159c.bin, 105,760 bytes, completed in 104.544 seconds. The device reconnected after restarting.
+5. Second sign-in and OTA: bin/ATC_v59.bin, 86,308 bytes before the signature file was added, completed in 88.22 seconds.
+6. After restarting and two automatic reconnection attempts, the flasher read firmware V5.9. A short notification test confirmed live readings; notifications were then stopped and the connection closed.
 
-Údaje do souboru s přihlašovacími klíči nebyly uloženy. Výchozí konfigurace ATC zůstala zachovaná; nebylo provedeno přepínání šifrování, mazání záznamů, změna MAC, PIN ani kalibrace.
+Credentials were not saved to a file. The default ATC configuration was retained; encryption, record deletion, MAC, PIN, and calibration settings were not changed.
 
-## Aktuální konfigurace
+## Current configuration
 
-- BTHome v2, UUID služby 0xFCD2.
-- Výchozí reklamní pakety jsou nešifrované. Zařízení v Bluetooth dosahu je mohou přečíst.
-- Reklamní interval 2 500 ms, měření po 10 s.
-- Výkon přibližně 0 dBm; LE Long Range vypnutý.
-- Příjem nevyžaduje trvalé ani periodické GATT spojení.
+- BTHome v2, service UUID 0xFCD2.
+- Default advertisement packets are unencrypted. Devices in Bluetooth range can read them.
+- Advertising interval 2,500 ms; measurements every 10 seconds.
+- Transmit power about 0 dBm; LE Long Range disabled.
+- Reception needs no persistent or periodic GATT connection.
 
-## Ověření reklam bez připojení
+## Advertisement verification without a connection
 
-Samostatný Windows Bleak scanner používal pouze příjem reklam, bez BleakClient nebo GATT operací. Úspěšný 35sekundový záznam obsahoval osm zpracovaných paketů daného senzoru; nejde o měření rádiové ztrátovosti, protože Windows/Bleak mohou slučovat nebo filtrovat opakované reklamy. Scanner byl v aktivním režimu, tedy mohl vysílat scan request; nešlo o důkaz čistě pasivního rádiového režimu.
+A standalone Windows Bleak scanner received advertisements only, without BleakClient or GATT operations. A successful 35-second capture contained eight processed packets from the sensor. This is not a radio packet-loss measurement because Windows/Bleak may merge or filter repeated advertisements. The scanner used active mode, so it may have sent scan requests; this did not prove purely passive radio operation.
 
-Příklad přijatého payloadu služby 0xFCD2:
+Example received 0xFCD2 service payload:
 
-```text
+\`\`\`text
 40 00 21 01 5a 02 63 09 03 dd 10
-```
+\`\`\`
 
-- BTHome v2, bez šifrování.
+- BTHome v2, unencrypted.
 - Packet ID 33.
-- Baterie 90 % (odhad firmwaru).
-- Teplota 24,03 °C.
-- Vlhkost 43,17 %.
-- RSSI při příjmu přibližně -57 dBm; jde o polohu při tomto testu.
+- Battery 90% (firmware estimate).
+- Temperature 24.03 °C.
+- Humidity 43.17%.
+- RSSI at reception about -57 dBm, specific to this test position.
 
-Přijat byl také pomocný paket s napětím 2,925 V a stavy power/opening. Pakety nemusí obsahovat všechny veličiny zároveň. Budoucí komunikátor musí slučovat jednotlivá pole podle MAC a nepřepisovat teplotu/vlhkost na prázdnou hodnotu při přijetí pomocného paketu. Čerstvost klimatického měření se nemá obnovovat jen paketem s napětím nebo stavem GPIO.
+An auxiliary packet carrying 2.925 V and power/opening states was also received. A packet need not contain all values at once. A future collector must merge individual fields by MAC and must not clear temperature/humidity when an auxiliary packet arrives. Voltage or GPIO-state packets alone must not refresh the climate measurement's age.
 
-Dlouhodobá stabilita a výdrž baterie zatím nebyly změřeny. Test nedokládá, že současná aplikace SensoGrid už tato data ukládá.
+Long-term stability and battery life had not yet been measured. This test did not establish that the SensoGrid app already stored these data.
 
-## Podklady
+## References
 
-- [Firmware a podpora zařízení](https://github.com/pvvx/ATC_MiThermometer)
-- [První OTA pro 0159 a nové HW varianty](https://github.com/pvvx/ATC_MiThermometer/issues/602)
+- [Firmware and device support](https://github.com/pvvx/ATC_MiThermometer)
+- [First OTA for 0159 and newer hardware variants](https://github.com/pvvx/ATC_MiThermometer/issues/602)
 - [TelinkMiFlasher](https://pvvx.github.io/ATC_MiThermometer/TelinkMiFlasher.html)
 - [Token extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor/releases/tag/v1.5.1)
-- [BTHome v2 formát](https://bthome.io/format/)
+- [BTHome v2 format](https://bthome.io/format/)
 
-Pracovní snímek obrazovky a dočasný ověřovací scanner jsou v ignorované složce .logs/xiaomi-tools/v1.5.1/. Přihlašovací údaje do repozitáře nepatří.
+A working screenshot and temporary verification scanner are in the ignored .logs/xiaomi-tools/v1.5.1/ directory. Credentials do not belong in the repository.

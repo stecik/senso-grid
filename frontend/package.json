@@ -1,6 +1,6 @@
 {
   "name": "sensogrid",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,7 @@
     "echarts": "^6.0.0",
     "vue": "^3.5.22",
     "vue-echarts": "^8.0.1",
-    "vue-i18n": "^11.1.12",
+    "vue-i18n": "^11.4.27",
     "vue-router": "^4.6.3"
   },
   "devDependencies": {

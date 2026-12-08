@@ -1,6 +1,6 @@
 # SensoGrid
 
-Stable version **1.0.2**. Docker image: `ghcr.io/stecik/sensogrid:1.0.2` (Linux amd64). [Release notes](docs/releases/1.0.2.md).
+Stable version **1.0.3**. Docker image: `ghcr.io/stecik/sensogrid:1.0.3` (Linux amd64). [Release notes](docs/releases/1.0.3.md).
 
 Local temperature and humidity monitoring. Vue 3 PWA + FastAPI, SQLite for settings, and InfluxDB 3 Core for history. Two runtime containers. Xiaomi LYWSD03MMC sensors with pvvx ATC firmware (verified with v5.9): temperature, humidity, and battery from unencrypted BTHome v2 advertisements, without BLE connections.
 
